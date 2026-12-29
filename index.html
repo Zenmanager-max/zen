@@ -251,6 +251,38 @@ textarea.inp{min-height:90px;resize:vertical}
 .msg.due .mwhen{color:var(--q1);font-weight:800}
 nav button{position:relative}
 .nbadge{position:absolute;top:3px;left:calc(50% - 22px);background:var(--q1);color:#fff;border-radius:9px;font-size:10px;padding:1px 6px;font-weight:800}
+.dmic{border:0;background:var(--acc2);color:var(--acc);border-radius:12px;min-width:46px;height:44px;font-size:19px}
+.dmic.rec{background:var(--q1);color:#fff;animation:pulse 1.2s infinite}
+.fieldrow{display:flex;gap:6px;align-items:flex-start}
+.fieldrow .inp{flex:1}
+.qtimes{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.qtimes button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 11px;font-size:13.5px}
+.msg.call{border-inline-start:4px solid var(--gym)}
+/* sheets (mini Excel) */
+.gtop{padding:0 12px 6px}
+.gtabs{padding-bottom:4px}
+.gtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
+.gstat{font-size:12.5px;color:var(--mute);margin-inline-start:auto;direction:rtl}
+.gfxrow{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px 8px}
+#gref{font:600 13px ui-monospace,Consolas,monospace;min-width:52px;color:var(--acc)}
+.gfxf{font-style:italic;color:var(--mute);font-size:13px;border-inline-start:1px solid var(--line);padding-inline-start:6px}
+#gfx{flex:1;border:0;background:transparent;padding:6px 4px;outline:none;font:14px ui-monospace,Consolas,monospace}
+.gwrap{flex:1;overflow:auto;position:relative;outline:none;background:var(--card);border-top:1px solid var(--line);margin:0 0 0;touch-action:pan-x pan-y}
+.gspace{position:relative}
+#glayer>div{position:absolute;height:28px;box-sizing:border-box}
+.gc{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 6px;line-height:27px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:cell;user-select:none;-webkit-user-select:none;background:var(--card)}
+.gc.n{text-align:right;font-variant-numeric:tabular-nums}
+.gc.e{color:var(--q1);font-weight:700}
+.gc.in{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.gc.act{outline:2px solid var(--acc);outline-offset:-2px;z-index:2}
+.grh,.gch,.gcorner{background:var(--bg);color:var(--mute);font-size:12px;text-align:center;z-index:5;border-right:1px solid var(--line);border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.grh{width:48px;line-height:27px;cursor:pointer}
+.gch{height:26px!important;line-height:25px;cursor:pointer}
+.grh.hs,.gch.hs{background:color-mix(in srgb,var(--acc) 22%,var(--bg));color:var(--ink);font-weight:700}
+.gcorner{width:48px;height:26px!important;z-index:6;cursor:pointer}
+.grs{position:absolute;right:-3px;top:0;width:7px;height:100%;cursor:col-resize}
+#gedit{position:absolute;height:28px;z-index:8;border:2px solid var(--acc);padding:0 5px;font-size:13.5px;background:var(--card);outline:none;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#main.gridview{overflow:hidden;padding:0;display:flex;flex-direction:column}
 #player{display:flex;align-items:center;gap:8px;background:#141414;color:#f1f1f1;padding:8px 12px;position:relative}
 #player .pn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player button{border:0;background:#2a2a2d;color:#f2b705;border-radius:10px;width:40px;height:38px;font-size:16px}
@@ -285,6 +317,7 @@ nav button{position:relative}
   <header>
     <h2 id="title">היום</h2>
     <button class="iconbtn" data-act="goToday" id="todayBtn" title="היום">◎</button>
+    <button class="iconbtn" data-act="openGrid" title="טבלאות (אקסל)">📊</button>
     <button class="iconbtn" data-act="lockNow" title="נעל">🔒</button>
   </header>
   <main id="main"></main>
@@ -506,7 +539,7 @@ function showLock(){
   const body = $('#lockBody');
   if (!VAULT){
     body.innerHTML = `
-      <p>ברוך הבא. בחר <b>קוד סודי</b> שיצפין את כל המידע שלך.<br>מומלץ משפט קצר שקל לך לזכור (8 תווים לפחות).</p>
+      <p>ברוך הבא. בחר <b>קוד סודי</b> שיצפין את כל המידע שלך (4 תווים לפחות).</p>
       <div class="row wide" style="gap:6px"><input id="p1" type="password" placeholder="קוד חדש" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1"><button class="iconbtn" data-act="peek" title="הצג קוד">👁</button></div>
       <input id="p2" type="password" placeholder="שוב, לאימות" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
       <div class="err" id="lerr"></div>
@@ -517,7 +550,7 @@ function showLock(){
   } else {
     body.innerHTML = `
       <p>הכנס קוד כדי לפתוח</p>
-      <div class="row wide" style="gap:6px"><input id="p1" type="password" placeholder="קוד" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="flex:1"><button class="iconbtn" data-act="peek" title="הצג קוד">👁</button></div>
+      <div class="row wide" style="gap:6px"><input id="p1" type="password" inputmode="text" placeholder="קוד" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="flex:1"><button class="iconbtn" data-act="peek" title="הצג קוד">👁</button></div>
       <div class="err" id="lerr"></div><div class="muted wide" id="lhint"></div>
       <button class="btn wide" data-act="unlock">פתח</button>
       ${VAULT.bio ? `<button class="btn soft wide" data-act="unlockBio">☝️ פתח עם טביעת אצבע</button>` : ''}`;
@@ -553,7 +586,7 @@ function migrate(){
     delete S.workoutTypes; delete S.settings.gymTarget; delete S.settings.mmaTarget;
   }
   S.vault ||= {}; for (const k of ['banks','passwords','contacts','links','notes']) S.vault[k] ||= [];
-  S.motiv ||= defaultMotiv(); S.board ||= []; S.outbox ||= [];
+  S.motiv ||= defaultMotiv(); S.board ||= []; S.outbox ||= []; S.sheets ||= [];
   for (const h of S.habits){
     if (h.name==='יוגה + מקלחת קרה') h.name='יוגה';
     if (h.name==='פורטוגזית') h.name='שפה זרה / מיומנות';
@@ -610,6 +643,7 @@ let lastActive = Date.now(), hiddenAt = 0;
 ['pointerdown','keydown','touchstart'].forEach(ev => addEventListener(ev, () => lastActive = Date.now(), {passive:true}));
 document.addEventListener('visibilitychange', () => {
   if (!S) return;
+  if (!document.hidden) setTimeout(()=>{ try { updateBadge(); if (UI.view==='assist') render(); } catch(e){} }, 300);
   if (document.hidden){ hiddenAt = Date.now(); flush(); }
   else if (hiddenAt && Date.now()-hiddenAt > (S.settings.autoLock||3)*60000) lockNow();
 });
@@ -709,7 +743,7 @@ function quoteFor(d){ if (!S.quotes.length) return null; let h=0; for (const c o
 /* =====================================================================
    NAVIGATION
    ===================================================================== */
-const TITLES = {assist:'עוזר אישי', today:'היום', workouts:'אימונים', goals:'מטרות ופרויקטים', vault:'כספת', more:'עוד'};
+const TITLES = {grid:'טבלאות', assist:'עוזר אישי', today:'היום', workouts:'אימונים', goals:'מטרות ופרויקטים', vault:'כספת', more:'עוד'};
 function go(v){
   UI.view = v; if (v!=='more') UI.moreView = null;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.nav===v));
@@ -718,10 +752,10 @@ function go(v){
 $('#nav').addEventListener('click', e => { const b=e.target.closest('[data-nav]'); if (!b) return; if (b.dataset.nav==='more') UI.moreView=null; if (b.dataset.nav==='goals') UI.projId=null; go(b.dataset.nav); });
 function render(){
   const m = $('#main');
-  m.classList.toggle('noscroll', UI.view==='today');
+  m.classList.toggle('noscroll', UI.view==='today'); m.classList.toggle('gridview', UI.view==='grid');
   $('#todayBtn').classList.toggle('hidden', UI.view!=='today');
   $('#title').textContent = UI.view==='more' && UI.moreView ? MORE.find(x=>x.k===UI.moreView)?.t : TITLES[UI.view];
-  ({assist:renderAssistant, today:renderToday, workouts:renderWorkouts, goals:renderGoals, vault:renderVault, more:renderMore})[UI.view]();
+  ({grid:renderGrid, assist:renderAssistant, today:renderToday, workouts:renderWorkouts, goals:renderGoals, vault:renderVault, more:renderMore})[UI.view]();
 }
 
 /* =====================================================================
@@ -801,7 +835,7 @@ function dayHTML(d){
   ${needReview ? `<div class="banner">🎬 <span class="grow">זמן ל-Film Study של השבוע</span><button class="btn sm" data-act="openReview" data-w="${revW}">פתח</button></div>` : ''}
   ${yOpen.length ? `<div class="banner">↩️ <span class="grow">${yOpen.length} משימות פתוחות מאתמול</span><button class="btn sm" data-act="carryOver" data-date="${d}">העבר להיום</button></div>` : ''}
   <div class="onething"><label>THE ONE THING</label><input data-bind="oneThing" data-date="${d}" value="${esc(dd.oneThing)}" placeholder="הדבר האחד החשוב ביותר היום"></div>
-  <div class="mob">${boardHTML(d)}</div>
+
   ${motivCard(d)}
   <button class="mambabtn" data-act="mambaMode" data-date="${d}">🐍 Mamba Mode${dd.focus?` · היום ${fmtMin(dd.focus)} פוקוס`:' · זמן פוקוס עמוק'}</button>
   <div class="card wake">🌅 <span class="grow">${dd.wake ? `קמת ב-<b>${esc(dd.wake)}</b> ${dd.wake<=tgtW?'<span class="club">4AM CLUB</span>':''}` : (isToday?'בוקר טוב. מתי קמת?':'<span class="muted">לא נרשמה השכמה</span>')}</span>
@@ -844,7 +878,8 @@ function dayHTML(d){
   <div class="row" style="gap:8px;margin-top:4px">
     <button class="btn soft grow" data-act="openJournal" data-date="${d}" data-t="am">🌅 יומן בוקר${Object.values(dd.journal?.am||{}).some(Boolean)?' ✓':''}</button>
     <button class="btn soft grow" data-act="openJournal" data-date="${d}" data-t="pm">🌙 יומן ערב${Object.values(dd.journal?.pm||{}).some(Boolean)?' ✓':''}</button>
-  </div></div>
+  </div>
+  <div class="mob">${boardHTML(d)}</div></div>
   <aside class="dside desk">${boardHTML(d)}</aside>`;
 }
 
@@ -980,45 +1015,85 @@ function recSheet(o){
 }
 
 /* ---------- outbox: messages to send later ---------- */
+const VLANG = [['he-IL','עברית'],['es-ES','Español'],['en-US','English'],['pt-BR','Português']];
+const LANG2 = {'he-IL':'he','es-ES':'es','en-US':'en','pt-BR':'pt'};
+function whenChips(){
+  const t = todayS(), n = new Date(), h = n.getHours();
+  const C = [['בעוד שעה', ()=>{ const x=new Date(Date.now()+3600000); return [ds(x), `${pad(x.getHours())}:${pad(x.getMinutes())}`]; }],
+             ['היום 17:00', ()=>[t,'17:00']], ['מחר 08:00', ()=>[addDays(t,1),'08:00']], ['מחר 10:00', ()=>[addDays(t,1),'10:00']], ['מחר 15:00', ()=>[addDays(t,1),'15:00']]];
+  if (h>=17) C.splice(1,1);
+  WHEN = C.map(c=>c[1]);
+  return `<div class="qtimes">${C.map((c,i)=>`<button data-act="whenPick" data-i="${i}">${c[0]}</button>`).join('')}<button data-act="whenClear">ללא תזכורת</button></div>`;
+}
+let WHEN = [];
+function whenFields(m){
+  const dt = m.remindAt ? partsInTz(m.remindAt, m.tz||LTZ) : {date:m.date||'', time:m.time||''};
+  return `<label class="f">⏰ מתי להזכיר לי</label>${whenChips()}
+    <div class="row" style="gap:6px;margin-top:6px"><input class="inp" type="date" id="m-date" value="${esc(dt.date)}"><input class="inp" type="time" id="m-time" value="${esc(dt.time)}" style="flex:0 0 110px"></div>
+    <select class="inp" id="m-tz" style="margin-top:6px">${TZS.map(([v,l])=>`<option value="${v}" ${(m.tz||'')===v?'selected':''}>🌍 ${l}${v?'':' ('+LTZ+')'}</option>`).join('')}</select>
+    <label class="chip" style="margin-top:10px"><input type="checkbox" id="m-cal" ${m.cal?'checked':''}> 📅 גם ביומן גוגל (תזכורת גם כשהאפליקציה סגורה לגמרי)</label>`;
+}
 function msgSheet(m, via){
   const contacts = S.vault.contacts.map(c=>c.name).filter(Boolean);
-  const dt = m.remindAt ? partsInTz(m.remindAt, m.tz||LTZ) : {date:m.date||'', time:m.time||''};
-  const L = [['','🗣 כמו שהוקלט'],['es','ספרדית'],['en','אנגלית'],['he','עברית'],['pt','פורטוגזית']];
+  const ml = S.settings.msgLang || 'es-ES';
+  if (m.kind === 'call') return callSheet(m, via);
   openSheet(`<h3>✉️ הודעה לשליחה</h3>${via?`<p class="muted">${via}</p>`:''}
-    <label class="f">למי</label><input class="inp" id="m-to" list="ctl" value="${esc(m.to)}" placeholder="שם"><datalist id="ctl">${contacts.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-    <label class="f">ההודעה</label><textarea class="inp" id="m-text" dir="auto" style="min-height:120px">${esc(m.text)}</textarea>
+    <label class="f">למי</label>
+    <div class="fieldrow"><input class="inp" id="m-to" list="ctl" value="${esc(m.to)}" placeholder="שם (מאנשי הקשר או חדש)"><button class="dmic" data-act="dictF" data-t="m-to" data-l="he-IL">🎙️</button></div>
+    <datalist id="ctl">${contacts.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="f">ההודעה — הקלט ישר בשפה שבה תישלח</label>
+    <div class="seg" style="padding-top:0">${VLANG.map(([v,l])=>`<button class="${ml===v?'on':''}" data-act="msgLang" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="fieldrow"><textarea class="inp" id="m-text" dir="auto" style="min-height:110px" placeholder="לחץ 🎙️ ודבר — או הקלד / הדבק">${esc(m.text)}</textarea><button class="dmic" data-act="dictF" data-t="m-text" data-l="${ml}" id="m-mic">🎙️</button></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="cp" data-act="pasteTo" data-t="m-text">📋 הדבק</button><button class="cp" data-act="copyFrom" data-t="m-text">העתק</button>
-      <span class="grow"></span><select class="inp" id="m-lang" style="width:auto;padding:6px 8px">${L.map(([v,l])=>`<option value="${v}" ${m.lang===v?'selected':''}>${l}</option>`).join('')}</select>
-      ${S.settings.claudeKey?`<button class="cp" data-act="mTranslate">🤖 תרגם וסדר</button>`:`<button class="cp" data-act="mGTranslate">🌐 Google Translate</button>`}</div>
-    <label class="f">⏰ להזכיר לי לשלוח</label>
-    <div class="row" style="gap:6px"><input class="inp" type="date" id="m-date" value="${esc(dt.date)}"><input class="inp" type="time" id="m-time" value="${esc(dt.time)}" style="flex:0 0 110px"></div>
-    <select class="inp" id="m-tz" style="margin-top:6px">${TZS.map(([v,l])=>`<option value="${v}" ${(m.tz||'')===v?'selected':''}>🌍 ${l}${v?'':' ('+LTZ+')'}</option>`).join('')}</select>
-    <label class="chip" style="margin-top:10px"><input type="checkbox" id="m-cal" ${m.id?'':'checked'}> 📅 תזכורת גם ב-Google Calendar (קופצת בטלפון גם כשהאפליקציה סגורה)</label>
-    <div class="sheetbtns"><button class="btn" data-act="msgSave" data-id="${m.id||''}">שמור</button>${m.id?`<button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" data-act="msgDel" data-id="${m.id}">מחק</button>`:''}</div>`);
+      <span class="grow"></span>${S.settings.claudeKey?`<button class="cp" data-act="mTranslate">🤖 תרגם וסדר</button>`:`<button class="cp" data-act="mGTranslate">🌐 תרגם ב-Google</button>`}</div>
+    ${whenFields(m)}
+    <div class="sheetbtns"><button class="btn" data-act="msgSave" data-id="${m.id||''}" data-kind="msg">שמור</button>${m.id?`<button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" data-act="msgDel" data-id="${m.id}">מחק</button>`:''}</div>`);
 }
-function waLink(m){ const c = m.to && S.vault.contacts.find(x=>x.name && x.phone && x.name.toLowerCase().includes(m.to.toLowerCase()));
-  const ph = c ? c.phone.replace(/[^\d]/g,'') : ''; return `https://wa.me/${ph}?text=${encodeURIComponent(m.text)}`; }
+function callSheet(m, via){
+  const contacts = S.vault.contacts.map(c=>c.name).filter(Boolean);
+  openSheet(`<h3>🔔 תזכורת לדבר עם…</h3>${via?`<p class="muted">${via}</p>`:''}
+    <label class="f">עם מי</label>
+    <div class="fieldrow"><input class="inp" id="m-to" list="ctl" value="${esc(m.to)}" placeholder="שם"><button class="dmic" data-act="dictF" data-t="m-to" data-l="he-IL">🎙️</button></div>
+    <datalist id="ctl">${contacts.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="f">על מה (לא חובה)</label>
+    <div class="fieldrow"><textarea class="inp" id="m-text" dir="auto" style="min-height:70px" placeholder="למשל: המלאי של ינואר">${esc(m.text)}</textarea><button class="dmic" data-act="dictF" data-t="m-text" data-l="he-IL">🎙️</button></div>
+    ${whenFields(m)}
+    <div class="sheetbtns"><button class="btn" data-act="msgSave" data-id="${m.id||''}" data-kind="call">שמור תזכורת</button>${m.id?`<button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" data-act="msgDel" data-id="${m.id}">מחק</button>`:''}</div>`);
+}
+function contactOf(m){ return m.to && S.vault.contacts.find(x=>x.name && x.name.toLowerCase().includes(m.to.toLowerCase())); }
+function waLink(m){
+  const c = contactOf(m), ph = c?.phone ? c.phone.replace(/[^\d]/g,'') : '', text = m.kind==='call' ? '' : m.text;
+  const app = S.settings.waApp || 'auto';
+  if (app !== 'auto' && /Android/i.test(navigator.userAgent)){
+    const pkg = app==='business' ? 'com.whatsapp.w4b' : 'com.whatsapp';
+    return `intent://send/?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=${pkg};end`;
+  }
+  return `https://wa.me/${ph}${text?'?text='+encodeURIComponent(text):''}`;
+}
 function msgCard(m){
-  const due = !m.sent && m.remindAt && m.remindAt <= Date.now();
-  return `<div class="vitem msg ${due?'due':''}"><div class="vh"><b dir="auto">${m.to?'ל'+esc(m.to):'הודעה'}</b>${m.lang?`<span class="badge">${esc(m.lang.toUpperCase())}</span>`:''}<span class="grow"></span>
+  const due = !m.sent && m.remindAt && m.remindAt <= Date.now(), call = m.kind==='call', c = contactOf(m);
+  return `<div class="vitem msg ${call?'call':''} ${due?'due':''}"><div class="vh"><b dir="auto">${call?'📞 לדבר עם '+esc(m.to||'…'):(m.to?'✉️ ל'+esc(m.to):'✉️ הודעה')}</b>${m.lang&&!call?`<span class="badge">${esc(m.lang.toUpperCase())}</span>`:''}<span class="grow"></span>
       <span class="mwhen">${m.remindAt?(due?'🔔 עכשיו · ':'⏰ ')+fmtWhen(m.remindAt, m.tz):'ללא תזכורת'}</span></div>
-    <div class="mtext" dir="auto">${esc(m.text).replace(/\n/g,'<br>')}</div>
-    <div class="vact"><button class="btn sm" data-act="mCopy" data-id="${m.id}">📋 העתק</button>
-      <a class="btn sm soft" style="text-decoration:none" href="${esc(waLink(m))}" target="_blank" rel="noopener">💬 וואטסאפ</a>
-      <button class="btn sm soft" data-act="mSent" data-id="${m.id}">${m.sent?'↩ החזר':'✓ נשלח'}</button><button class="cp" data-act="mEdit" data-id="${m.id}">✎</button></div></div>`;
+    ${m.text?`<div class="mtext" dir="auto">${esc(m.text).replace(/\n/g,'<br>')}</div>`:''}
+    <div class="vact">${call ? (c?.phone?`<a class="btn sm" style="text-decoration:none" href="tel:${esc(c.phone)}">📞 חייג</a>`:'') : `<button class="btn sm" data-act="mCopy" data-id="${m.id}">📋 העתק</button>`}
+      <a class="btn sm soft" style="text-decoration:none" href="${esc(waLink(m))}" ${waLink(m).startsWith('intent:')?'':'target="_blank" rel="noopener"'}>💬 וואטסאפ</a>
+      <button class="btn sm soft" data-act="mSent" data-id="${m.id}">${m.sent?'↩ החזר':(call?'✓ בוצע':'✓ נשלח')}</button><button class="cp" data-act="mEdit" data-id="${m.id}">✎</button></div></div>`;
 }
 function renderAssistant(){
   const open = S.outbox.filter(m=>!m.sent).sort((a,b)=>(a.remindAt||9e15)-(b.remindAt||9e15)), sent = S.outbox.filter(m=>m.sent).sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
   $('#main').innerHTML = `
     <div class="abtns">
-      <button class="abtn" data-act="aMsg"><span>✉️</span>הודעה לשליחה<small>הקלט · תרגם · תזכורת</small></button>
+      <button class="abtn" data-act="aMsg"><span>✉️</span>הודעה לשליחה<small>הקלט · תזכורת לשלוח</small></button>
+      <button class="abtn" data-act="aCall"><span>🔔</span>תזכורת לדבר עם…<small>שיחה · פגישה · לחזור למישהו</small></button>
       <button class="abtn" data-act="aTasks"><span>✅</span>הקלטת משימות<small>לכל יום בלו״ז</small></button>
       <button class="abtn" data-act="aEvent"><span>📅</span>אירוע ביומן<small>ישר ל-Google Calendar</small></button>
     </div>
     ${S.settings.claudeKey ? `<div class="muted" style="text-align:center">🤖 Claude מחובר — מתמלל, מתרגם, מבין שעות ותאריכים</div>`
       : `<div class="banner">🤖 <span class="grow">חבר את Claude כדי שיתרגם הודעות ויבין לבד "תזכיר לי מחר ב-8 שעון פנמה"</span><button class="btn sm" data-act="moreOpen" data-k="settings">חבר</button></div>`}
-    <div class="card"><h3>📤 הודעות לשליחה <span class="muted">${open.length||''}</span></h3>${open.length?open.map(msgCard).join(''):'<div class="muted">אין הודעות שמחכות. לחץ ✉️ כדי להקליט אחת.</div>'}</div>
-    ${sent.length?`<details class="card"><summary class="muted">✓ נשלחו (${sent.length})</summary>${sent.slice(0,30).map(msgCard).join('')}</details>`:''}`;
+    <div class="card"><h3>📤 לשלוח / לדבר <span class="muted">${open.length||''}</span></h3>${open.length?open.map(msgCard).join(''):'<div class="muted">אין כלום שמחכה. לחץ ✉️ או 🔔 כדי להוסיף.</div>'}</div>
+    ${(()=>{ const N = typeof Notification!=='undefined' ? Notification.permission : 'denied';
+      return N==='granted' ? '' : `<div class="banner">🔔 <span class="grow">כדי לקבל התראה כשמגיע הזמן לשלוח — אשר התראות</span><button class="btn sm" data-act="askNotif">אשר</button></div>`; })()}
+    ${sent.length?`<details class="card"><summary class="muted">✓ נשלחו / בוצעו (${sent.length})</summary>${sent.slice(0,30).map(msgCard).join('')}</details>`:''}`;
 }
 function updateBadge(){
   const b = document.querySelector('#nav [data-nav="assist"]'); if (!b || !S) return;
@@ -1030,7 +1105,7 @@ async function notify(title, body){
   try { if (Notification.permission==='granted') new Notification(title, {body}); } catch(e){}
 }
 setInterval(() => { if (!S) return; let ch = false;
-  for (const m of S.outbox) if (!m.sent && m.remindAt && m.remindAt<=Date.now() && !m.notified){ m.notified = true; ch = true; toast(`✉️ הזמן לשלוח${m.to?' ל'+m.to:''}`); notify(`✉️ הזמן לשלוח הודעה${m.to?' ל'+m.to:''}`, m.text.slice(0,140)); }
+  for (const m of S.outbox) if (!m.sent && m.remindAt && m.remindAt<=Date.now() && !m.notified){ m.notified = true; ch = true; const ttl = m.kind==='call' ? `🔔 לדבר עם ${m.to||''}` : `✉️ הזמן לשלוח הודעה${m.to?' ל'+m.to:''}`; toast(ttl); notify(ttl, (m.text||'').slice(0,140)); }
   if (ch){ save(); if (UI.view==='assist') render(); } updateBadge(); }, 20000);
 
 function evSheet(e, via){
@@ -1205,9 +1280,13 @@ function parseTime(str){
   else if (h>=1 && h<=6) h += 12;   // "בשלוש" in a business day = 15:00
   return {text: rest.replace(/\s+/g,' ').replace(/^[\s,.\-–]+|[\s,.\-–]+$/g,'').trim(), time:`${pad(h)}:${pad(m)}`};
 }
+const JUNK = /^(?:בשעה|ב|ו|ואז|אז|גם|תזכיר לי|תזכורת|משימה|בערב|בבוקר|בצהריים|מחר|היום)$/;
 function localParse(text){
+  const seen = new Set();
   return text.split(/\n|(?:^|\s)(?:ואחר כך|אחרי זה|אחר כך|ואז|משימה הבאה|משימה נוספת|נקודה)(?=\s|$)|[.;]\s+/)
-    .map(x=>x && x.trim()).filter(x=>x && x.length>1).map(parseTime).filter(x=>x.text);
+    .map(x=>x && x.trim()).filter(x=>x && x.length>1).map(parseTime)
+    .map(x=>({...x, text:x.text.replace(/(?:^|\s)(?:בשעה|ב-)\s*$/,'').replace(/^(?:תזכיר לי|תזכורת)\s+(?:ל)?/,'').trim()}))
+    .filter(x=>x.text && !JUNK.test(x.text) && !seen.has(x.text+x.time) && seen.add(x.text+x.time));
 }
 async function claudeParse(text){
   const prompt = `Split this dictated text into separate to-do tasks for a busy business owner. Keep each task in its original language, short and clear. If a time is mentioned, return it as 24h "HH:MM" (in a workday, hours 1-6 without "morning" mean PM) and remove the time words from the task text. If no time, use "". Return ONLY a JSON array like [{"text":"...","time":"HH:MM"}].\n\nText:\n${text}`;
@@ -1234,22 +1313,49 @@ function voiceSheet(d){
 }
 function voiceStart(lang){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-  const rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = true;
-  voice.rec = rec; voice.on = true; $('#vmic')?.classList.add('rec'); const vi = $('#vint'); if (vi) vi.textContent = 'מקשיב… דבר עכשיו';
-  rec.onresult = ev => {
-    let interim = '';
-    for (let i = ev.resultIndex; i < ev.results.length; i++){
-      const r = ev.results[i];
-      if (r.isFinal){ const ta = $('#vtext'); if (ta){ ta.value = (ta.value.trim() ? ta.value.trim()+'\n' : '') + r[0].transcript.trim(); } }
-      else interim += r[0].transcript;
-    }
-    const vi = $('#vint'); if (vi) vi.textContent = interim || 'מקשיב…';
+  voice.on = true; voice.lang = lang; $('#vmic')?.classList.add('rec');
+  const vi0 = $('#vint'); if (vi0) vi0.textContent = 'מקשיב… דבר עכשיו';
+  const session = () => {
+    const rec = new SR(); rec.lang = voice.lang; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    voice.rec = rec; let cur = '';
+    rec.onresult = ev => {
+      // take the newest result only, and REPLACE the line being spoken (never append partial copies)
+      let txt = ''; for (let i = 0; i < ev.results.length; i++) txt = ev.results[i][0].transcript;
+      cur = txt.trim();
+      const vi = $('#vint'); if (vi) vi.textContent = cur || 'מקשיב…';
+    };
+    rec.onerror = e => { const vi=$('#vint'); if (e.error==='not-allowed'){ if (vi) vi.textContent='אין הרשאה למיקרופון'; voiceStop(); } else if (e.error!=='no-speech' && e.error!=='aborted' && vi) vi.textContent='שגיאה: '+e.error; };
+    rec.onend = () => {
+      if (cur) pushLine(cur);
+      if (voice.on && $('#vmic')) setTimeout(() => { if (voice.on) { try { session(); } catch(e){ voiceStop(); } } }, 120);
+    };
+    try { rec.start(); } catch(e){ voiceStop(); }
   };
-  rec.onerror = e => { const vi=$('#vint'); if (vi) vi.textContent = e.error==='not-allowed' ? 'אין הרשאה למיקרופון' : e.error==='no-speech' ? 'לא שמעתי — נסה שוב' : 'שגיאה: '+e.error; if (e.error==='not-allowed') voiceStop(); };
-  rec.onend = () => { if (voice.on && $('#vmic')) { try { rec.start(); } catch(e){ voiceStop(); } } };   // Android stops after silence: keep listening
-  try { rec.start(); } catch(e){ voiceStop(); }
+  session();
 }
-function voiceStop(){ voice.on = false; try { voice.rec?.stop(); } catch(e){} $('#vmic')?.classList.remove('rec'); const vi=$('#vint'); if (vi) vi.textContent = 'ההקלטה נעצרה · לחץ להמשך'; }
+/* dictate into one field (message / topic / name) in a chosen language */
+let dict = null;
+function dictate(btn, targetId, lang){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('הקלטה לא נתמכת כאן — לחץ 🎤 במקלדת');
+  if (dict){ const same = btn.classList.contains('rec'); try { dict.abort(); } catch(e){} dict = null; document.querySelectorAll('.dmic.rec').forEach(x=>x.classList.remove('rec')); if (same) return; }
+  const f = $('#'+targetId), base = f.value.trim(); const rec = new SR(); dict = rec;
+  rec.lang = lang || S.settings.voiceLang || 'he-IL'; rec.continuous = false; rec.interimResults = true;
+  btn.classList.add('rec');
+  rec.onresult = ev => { let t=''; for (let i=0;i<ev.results.length;i++) t = ev.results[i][0].transcript; f.value = (base ? base+' ' : '') + t.trim(); };
+  rec.onend = () => { btn.classList.remove('rec'); if (dict===rec) dict = null; };
+  rec.onerror = e => { if (e.error==='not-allowed') toast('אין הרשאה למיקרופון'); };
+  try { rec.start(); } catch(e){ btn.classList.remove('rec'); }
+}
+function pushLine(t){
+  const ta = $('#vtext'); if (!ta) return;
+  const lines = ta.value.split('\n').map(x=>x.trim()).filter(Boolean), last = lines[lines.length-1] || '';
+  if (last && (t === last || last.startsWith(t))) return;                 // same or shorter repeat
+  if (last && t.startsWith(last)) lines[lines.length-1] = t; else lines.push(t);   // grew -> replace
+  ta.value = lines.join('\n');
+  const vi = $('#vint'); if (vi) vi.textContent = 'מקשיב… (הפסקה = משימה חדשה)';
+}
+function voiceStop(){ voice.on = false; try { voice.rec?.abort?.() ?? voice.rec?.stop(); } catch(e){} $('#vmic')?.classList.remove('rec'); const vi=$('#vint'); if (vi) vi.textContent = 'ההקלטה נעצרה · לחץ להמשך'; }
 function reviewSheet(d, items, via, withDate){
   const dIn = x => withDate ? `<input class="inp" type="date" value="${esc(x.date||d)}" style="flex:0 0 140px">` : '';
   openSheet(`<h3>📝 ${items.length} משימות${withDate?'':' · '+relLabel(d)}</h3><p class="muted">${via||''} בדוק, תקן שעות${withDate?' וימים':''}, ומחק מה שלא צריך.</p>
@@ -1318,6 +1424,264 @@ function workoutSheet(kind, date, id, keepNote){
       const sc = s.querySelector('#w-cat'); if (sc) sc.onchange = () => workoutSheet(sc.value, val('w-date'), id, val('w-note'));
     });
 }
+
+/* =====================================================================
+   SHEETS — a small Excel: 200 columns x 2000 rows, formulas, copy/paste
+   ===================================================================== */
+const GR = { NC:200, NR:2000, RH:28, HW:48, HH:26, DW:110 };
+const GRID = { cache:new Map(), sel:null, act:{r:0,c:0}, anchor:null, editing:null, clip:null, undo:[], drag:false, colX:null, raf:0 };
+const colName = c => { let s=''; c++; while (c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
+const colIdx = s => { let n=0; for (const ch of s.toUpperCase()) n = n*26 + (ch.charCodeAt(0)-64); return n-1; };
+const ckey = (r,c) => colName(c)+(r+1);
+function curSheet(){
+  S.sheets ||= [];
+  if (!S.sheets.length) S.sheets.push({id:uid(), name:'גיליון 1', cells:{}, colW:{}});
+  let sh = S.sheets.find(x=>x.id===UI.sheetId); if (!sh){ sh = S.sheets[0]; UI.sheetId = sh.id; } return sh;
+}
+class FErr { constructor(c){ this.code=c; } toString(){ return this.code; } }
+function lit(raw){
+  const t = String(raw).trim();
+  if (/^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$|^[-+]?\.\d+%?$/.test(t)){ let n = parseFloat(t.replace(/,/g,'')); if (t.endsWith('%')) n /= 100; return n; }
+  if (/^true$/i.test(t)) return true; if (/^false$/i.test(t)) return false;
+  return t;
+}
+function cellVal(sh, k, stack){
+  if (GRID.cache.has(k)) return GRID.cache.get(k);
+  const raw = sh.cells[k]; let v;
+  if (raw==null || raw==='') v = null;
+  else if (raw[0]==='=' && raw.length>1){
+    if (stack.has(k)) v = new FErr('#CYCLE!');
+    else { stack.add(k); try { v = evalFormula(sh, raw.slice(1), stack); } catch(e){ v = e instanceof FErr ? e : new FErr('#ERR'); } stack.delete(k); }
+  } else v = lit(raw);
+  GRID.cache.set(k, v); return v;
+}
+const isNum = v => typeof v==='number' && isFinite(v);
+function toNum(v){ if (v instanceof FErr) throw v; if (v==null||v==='') return 0; if (typeof v==='boolean') return v?1:0; if (isNum(v)) return v; const n = lit(v); if (isNum(n)) return n; throw new FErr('#VALUE!'); }
+function flat(args){ const out=[]; for (const a of args){ if (Array.isArray(a)) out.push(...a); else out.push(a); } return out; }
+const nums = (args, strict) => { const o=[]; for (const a of args){ if (Array.isArray(a)) { for (const v of a){ if (v instanceof FErr) throw v; if (isNum(v)) o.push(v); } } else o.push(toNum(a)); } return o; };
+const FN = {
+  SUM:a=>nums(a).reduce((x,y)=>x+y,0),
+  AVERAGE:a=>{ const n=nums(a); if(!n.length) throw new FErr('#DIV/0!'); return n.reduce((x,y)=>x+y,0)/n.length; },
+  MIN:a=>{ const n=nums(a); return n.length?Math.min(...n):0; }, MAX:a=>{ const n=nums(a); return n.length?Math.max(...n):0; },
+  COUNT:a=>flat(a).filter(isNum).length, COUNTA:a=>flat(a).filter(v=>v!==null&&v!=='').length,
+  PRODUCT:a=>nums(a).reduce((x,y)=>x*y,1),
+  ROUND:a=>{ const p=10**toNum(a[1]??0); return Math.round(toNum(a[0])*p)/p; },
+  ROUNDUP:a=>{ const p=10**toNum(a[1]??0); return Math.ceil(toNum(a[0])*p)/p; },
+  ROUNDDOWN:a=>{ const p=10**toNum(a[1]??0); return Math.floor(toNum(a[0])*p)/p; },
+  ABS:a=>Math.abs(toNum(a[0])), SQRT:a=>Math.sqrt(toNum(a[0])), INT:a=>Math.floor(toNum(a[0])),
+  POWER:a=>toNum(a[0])**toNum(a[1]), MOD:a=>{ const d=toNum(a[1]); if(!d) throw new FErr('#DIV/0!'); return toNum(a[0])%d; },
+  IF:a=>{ const c=a[0]; if (c instanceof FErr) throw c; return (typeof c==='string'?c!=='':!!c) ? (a[1]??true) : (a[2]??false); },
+  CONCAT:a=>flat(a).map(v=>v==null?'':v instanceof FErr?(()=>{throw v})():String(v)).join(''),
+  SUMIF:a=>{ const R=a[0], cond=a[1], S2=a[2]||a[0]; if(!Array.isArray(R)) throw new FErr('#VALUE!'); const test=mkCrit(cond); let s=0; R.forEach((v,i)=>{ if(test(v) && isNum(S2[i])) s+=S2[i]; }); return s; },
+  COUNTIF:a=>{ const R=a[0]; if(!Array.isArray(R)) throw new FErr('#VALUE!'); const test=mkCrit(a[1]); return R.filter(test).length; },
+  TODAY:()=>todayS(), LEN:a=>String(a[0]??'').length
+};
+FN.AVG=FN.AVERAGE; FN.CONCATENATE=FN.CONCAT;
+function mkCrit(c){ const m = /^(<=|>=|<>|<|>|=)?(.*)$/.exec(String(c??'')); const op=m[1]||'=', rv=lit(m[2]);
+  return v => { if (isNum(rv) && !isNum(v)) return op==='<>'; const a=v, b=rv; switch(op){ case '=':return a==b; case '<>':return a!=b; case '<':return a<b; case '>':return a>b; case '<=':return a<=b; case '>=':return a>=b; } }; }
+function evalFormula(sh, src, stack){
+  const toks = [], re = /\s*(?:(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\.\d+)|("(?:[^"]|"")*")|(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)|([A-Za-z_][A-Za-z0-9_.]*)|(<=|>=|<>|[-+*/^&=<>(),%;]))/y;
+  let m; re.lastIndex = 0;
+  while (re.lastIndex < src.length){
+    const at = re.lastIndex; m = re.exec(src);
+    if (!m){ if (/^\s*$/.test(src.slice(at))) break; throw new FErr('#ERR'); }
+    if (m[1]) toks.push({t:'n', v:parseFloat(m[1])});
+    else if (m[2]) toks.push({t:'s', v:m[2].slice(1,-1).replace(/""/g,'"')});
+    else if (m[3]){ if (/^\s*\(/.test(src.slice(re.lastIndex))) toks.push({t:'f', v:m[3].toUpperCase()}); else toks.push({t:'r', v:m[3].toUpperCase().replace(/\$/g,'')}); }
+    else if (m[4]) toks.push({t:'f', v:m[4].toUpperCase()});
+    else toks.push({t:'o', v:m[5]===';'?',':m[5]});
+  }
+  let i = 0; const peek = () => toks[i], next = () => toks[i++];
+  const isOp = (...o) => toks[i] && toks[i].t==='o' && o.includes(toks[i].v);
+  const refVal = k => { const mm = /^([A-Z]{1,3})(\d+)$/.exec(k); const c = colIdx(mm[1]), r = +mm[2]-1; if (c<0||c>=GR.NC||r<0||r>=GR.NR) throw new FErr('#REF!'); return cellVal(sh, k, stack); };
+  const rangeVals = k => { const [a,b] = k.split(':'); const A=/^([A-Z]{1,3})(\d+)$/.exec(a), B=/^([A-Z]{1,3})(\d+)$/.exec(b);
+    const c0=Math.min(colIdx(A[1]),colIdx(B[1])), c1=Math.max(colIdx(A[1]),colIdx(B[1])), r0=Math.min(+A[2],+B[2])-1, r1=Math.max(+A[2],+B[2])-1;
+    if ((r1-r0+1)*(c1-c0+1) > 400000) throw new FErr('#REF!'); const out=[];
+    for (let r=r0;r<=r1;r++) for (let c=c0;c<=c1;c++){ const kk=ckey(r,c); out.push(sh.cells[kk]==null ? null : cellVal(sh, kk, stack)); } return out; };
+  const cmp = () => { let a = cat(); while (isOp('=','<>','<','>','<=','>=')){ const o=next().v, b=cat(); const x = isNum(a)||isNum(b) ? toNum(a) : String(a??''), y = isNum(a)||isNum(b) ? toNum(b) : String(b??'');
+      a = o==='='?x==y : o==='<>'?x!=y : o==='<'?x<y : o==='>'?x>y : o==='<='?x<=y : x>=y; } return a; };
+  const cat = () => { let a = add(); while (isOp('&')){ next(); const b = add(); if (a instanceof FErr) throw a; if (b instanceof FErr) throw b; a = String(a??'') + String(b??''); } return a; };
+  const add = () => { let a = mul(); while (isOp('+','-')){ const o=next().v, b=mul(); a = o==='+' ? toNum(a)+toNum(b) : toNum(a)-toNum(b); } return a; };
+  const mul = () => { let a = pw(); while (isOp('*','/')){ const o=next().v, b=pw(); if (o==='*') a = toNum(a)*toNum(b); else { const d=toNum(b); if (!d) throw new FErr('#DIV/0!'); a = toNum(a)/d; } } return a; };
+  const pw = () => { let a = un(); while (isOp('^')){ next(); a = toNum(a)**toNum(un()); } return a; };
+  const un = () => { if (isOp('-')){ next(); return -toNum(un()); } if (isOp('+')){ next(); return toNum(un()); } let v = prim(); while (isOp('%')){ next(); v = toNum(v)/100; } return v; };
+  const prim = () => {
+    const t = next(); if (!t) throw new FErr('#ERR');
+    if (t.t==='n' || t.t==='s') return t.v;
+    if (t.t==='r') return t.v.includes(':') ? rangeVals(t.v) : refVal(t.v);
+    if (t.t==='f'){
+      if (t.v==='TRUE') return true; if (t.v==='FALSE') return false;
+      const f = FN[t.v]; if (!isOp('(')) throw new FErr('#NAME?'); next();
+      const args = []; if (!isOp(')')){ do { args.push(cmp()); } while (isOp(',') && next()); }
+      if (!isOp(')')) throw new FErr('#ERR'); next();
+      if (!f) throw new FErr('#NAME?'); return f(args);
+    }
+    if (t.t==='o' && t.v==='('){ const v = cmp(); if (!isOp(')')) throw new FErr('#ERR'); next(); return v; }
+    throw new FErr('#ERR');
+  };
+  const v = cmp(); if (i < toks.length) throw new FErr('#ERR');
+  if (Array.isArray(v)) return v.length===1 ? v[0] : new FErr('#VALUE!');
+  if (isNum(v) && !isFinite(v)) return new FErr('#NUM!');
+  return v;
+}
+function fmtVal(v){
+  if (v==null) return '';
+  if (v instanceof FErr) return v.code;
+  if (typeof v==='boolean') return v?'TRUE':'FALSE';
+  if (isNum(v)) return Math.abs(v)>=1e15 ? v.toExponential(4) : v.toLocaleString('en-US',{maximumFractionDigits:8});
+  return String(v);
+}
+const plainVal = v => v==null ? '' : v instanceof FErr ? v.code : isNum(v) ? String(Math.round(v*1e10)/1e10) : typeof v==='boolean' ? (v?'TRUE':'FALSE') : String(v);
+function colW(sh, c){ return sh.colW?.[c] || GR.DW; }
+function buildColX(sh){ const x = new Float64Array(GR.NC+1); for (let c=0;c<GR.NC;c++) x[c+1] = x[c] + colW(sh,c); GRID.colX = x; }
+function colAt(px){ const x = GRID.colX; let lo=0, hi=GR.NC-1; while (lo<hi){ const mid=(lo+hi+1)>>1; if (x[mid] <= px) lo=mid; else hi=mid-1; } return lo; }
+function normSel(){ const s = GRID.sel || {r0:GRID.act.r,c0:GRID.act.c,r1:GRID.act.r,c1:GRID.act.c}; return {r0:Math.min(s.r0,s.r1), r1:Math.max(s.r0,s.r1), c0:Math.min(s.c0,s.c1), c1:Math.max(s.c0,s.c1)}; }
+
+function renderGrid(){
+  const sh = curSheet(); GRID.cache = new Map(); buildColX(sh);
+  $('#main').innerHTML = `
+    <div class="gtop">
+      <div class="seg gtabs">${S.sheets.map(x=>`<button class="${x.id===sh.id?'on':''}" data-act="gTab" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<button data-act="gNew" title="גיליון חדש">+</button><button data-act="gSheetEdit" title="שם / מחיקה">✎</button></div>
+      <div class="gtools">
+        <button class="cp" data-act="gUndo" title="בטל (Ctrl+Z)">↶</button>
+        <button class="cp" data-act="gSum" title="סכום מתחת לבחירה">Σ</button>
+        <button class="cp" data-act="gCopy" title="העתק (Ctrl+C)">📋 העתק</button>
+        <button class="cp" data-act="gPaste" title="הדבק (Ctrl+V)">📥 הדבק</button>
+        <button class="cp" data-act="gClear" title="נקה (Delete)">🧹</button>
+        <button class="cp" data-act="gWider" title="הרחב עמודה">↔</button>
+        <span class="gstat" id="gstat"></span>
+      </div>
+      <div class="gfxrow" dir="ltr"><span id="gref">A1</span><span class="gfxf">fx</span><input id="gfx" autocomplete="off" spellcheck="false" placeholder="ערך או נוסחה, למשל =SUM(B2:B20)"></div>
+    </div>
+    <div class="gwrap" id="gwrap" tabindex="0" dir="ltr"><div class="gspace" id="gspace" style="width:${GR.HW+GRID.colX[GR.NC]}px;height:${GR.HH+GR.NR*GR.RH}px"><div id="glayer"></div><input id="gedit" class="hidden" autocomplete="off" spellcheck="false"></div></div>`;
+  const w = $('#gwrap');
+  w.addEventListener('scroll', () => { cancelAnimationFrame(GRID.raf); GRID.raf = requestAnimationFrame(drawGrid); }, {passive:true});
+  new ResizeObserver(() => drawGrid()).observe(w);
+  drawGrid(); syncFx(); setTimeout(()=>w.focus({preventScroll:true}), 30);
+}
+function drawGrid(){
+  const w = $('#gwrap'), L = $('#glayer'); if (!w || !L) return;
+  const sh = curSheet(), st = w.scrollTop, sl = w.scrollLeft, W = w.clientWidth, H = w.clientHeight;
+  const r0 = Math.max(0, Math.floor(st/GR.RH)), r1 = Math.min(GR.NR-1, Math.ceil((st+H)/GR.RH));
+  const c0 = colAt(sl), c1 = Math.min(GR.NC-1, colAt(sl+W)+1);
+  const s = normSel(), a = GRID.act, X = GRID.colX; let h = '';
+  for (let r=r0; r<=r1; r++){ const top = GR.HH + r*GR.RH;
+    for (let c=c0; c<=c1; c++){
+      const k = ckey(r,c), raw = sh.cells[k]; const v = raw==null ? null : cellVal(sh, k, new Set());
+      const inS = r>=s.r0&&r<=s.r1&&c>=s.c0&&c<=s.c1, isA = r===a.r&&c===a.c;
+      const cls = `gc${isNum(v)?' n':''}${v instanceof FErr?' e':''}${inS?' in':''}${isA?' act':''}`;
+      h += `<div class="${cls}" data-r="${r}" data-c="${c}" style="left:${GR.HW+X[c]}px;top:${top}px;width:${colW(sh,c)}px" dir="auto">${esc(fmtVal(v))}</div>`;
+    }
+    h += `<div class="grh${r>=s.r0&&r<=s.r1?' hs':''}" data-row="${r}" style="left:${sl}px;top:${top}px">${r+1}</div>`;
+  }
+  for (let c=c0; c<=c1; c++) h += `<div class="gch${c>=s.c0&&c<=s.c1?' hs':''}" data-col="${c}" style="left:${GR.HW+X[c]}px;top:${st}px;width:${colW(sh,c)}px">${colName(c)}<i class="grs" data-rs="${c}"></i></div>`;
+  h += `<div class="gcorner" data-act="gAll" style="left:${sl}px;top:${st}px"></div>`;
+  L.innerHTML = h;
+  // selection stats (like Excel's status bar)
+  const st2 = $('#gstat'); if (st2){ const vals = []; let cnt = 0; if ((s.r1-s.r0+1)*(s.c1-s.c0+1) <= 200000) for (let r=s.r0;r<=s.r1;r++) for (let c=s.c0;c<=s.c1;c++){ const k=ckey(r,c); if (sh.cells[k]==null) continue; cnt++; const v=cellVal(sh,k,new Set()); if (isNum(v)) vals.push(v); }
+    st2.textContent = cnt>1 ? `סכום: ${fmtVal(vals.reduce((x,y)=>x+y,0))} · ממוצע: ${vals.length?fmtVal(vals.reduce((x,y)=>x+y,0)/vals.length):'—'} · ספירה: ${cnt}` : ''; }
+  const ed = $('#gedit'); if (GRID.editing && ed){ const e = GRID.editing; Object.assign(ed.style, {left:(GR.HW+X[e.c])+'px', top:(GR.HH+e.r*GR.RH)+'px', width:Math.max(colW(sh,e.c), 160)+'px'}); }
+}
+function syncFx(){ const sh = curSheet(), a = GRID.act, f = $('#gfx'), r = $('#gref'); if (!f) return; r.textContent = ckey(a.r,a.c); if (document.activeElement !== f) f.value = sh.cells[ckey(a.r,a.c)] ?? ''; }
+function setCells(changes){ // [{k, v}] with undo
+  const sh = curSheet(), before = changes.map(x=>({k:x.k, v:sh.cells[x.k]}));
+  for (const {k,v} of changes){ if (v==null || v==='') delete sh.cells[k]; else sh.cells[k] = v; }
+  GRID.undo.push(before); if (GRID.undo.length > 60) GRID.undo.shift();
+  GRID.cache = new Map(); save(); drawGrid(); syncFx();
+}
+function gotoCell(r, c, extend){
+  r = Math.max(0, Math.min(GR.NR-1, r)); c = Math.max(0, Math.min(GR.NC-1, c));
+  if (extend){ GRID.anchor ||= {...GRID.act}; GRID.sel = {r0:GRID.anchor.r, c0:GRID.anchor.c, r1:r, c1:c}; }
+  else { GRID.sel = null; GRID.anchor = {r, c}; }
+  GRID.act = extend ? GRID.act : {r, c};
+  if (extend) GRID.cur = {r, c};
+  // scroll into view
+  const w = $('#gwrap'), sh = curSheet(), X = GRID.colX, tr = extend ? r : GRID.act.r, tc = extend ? c : GRID.act.c;
+  const top = tr*GR.RH, left = X[tc], cw = colW(sh, tc);
+  if (top < w.scrollTop) w.scrollTop = top; else if (top + GR.RH + GR.HH > w.scrollTop + w.clientHeight) w.scrollTop = top + GR.RH + GR.HH - w.clientHeight + 4;
+  if (left < w.scrollLeft) w.scrollLeft = left; else if (left + cw + GR.HW > w.scrollLeft + w.clientWidth) w.scrollLeft = left + cw + GR.HW - w.clientWidth + 4;
+  drawGrid(); syncFx();
+}
+function startEdit(initial){
+  const a = GRID.act, ed = $('#gedit'), sh = curSheet(); GRID.editing = {...a};
+  ed.classList.remove('hidden'); ed.value = initial!=null ? initial : (sh.cells[ckey(a.r,a.c)] ?? ''); drawGrid(); ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+}
+function commitEdit(dr, dc){
+  const ed = $('#gedit'), e = GRID.editing; if (!e) return; GRID.editing = null; ed.classList.add('hidden');
+  const sh = curSheet(), k = ckey(e.r,e.c), v = ed.value; if ((sh.cells[k] ?? '') !== v) setCells([{k, v}]);
+  $('#gwrap').focus({preventScroll:true}); if (dr||dc) gotoCell(e.r+dr, e.c+dc); else drawGrid();
+}
+function cancelEdit(){ GRID.editing = null; $('#gedit').classList.add('hidden'); $('#gwrap').focus({preventScroll:true}); drawGrid(); }
+function selTSV(){
+  const sh = curSheet(), s = normSel(), rows = [], raws = [];
+  for (let r=s.r0;r<=s.r1;r++){ const R=[], RR=[]; for (let c=s.c0;c<=s.c1;c++){ const k=ckey(r,c); const v = sh.cells[k]==null ? null : cellVal(sh,k,new Set()); let t = plainVal(v); if (/[\t\n"]/.test(t)) t = '"'+t.replace(/"/g,'""')+'"'; R.push(t); RR.push(sh.cells[k] ?? ''); } rows.push(R.join('\t')); raws.push(RR); }
+  const tsv = rows.join('\n'); GRID.clip = {tsv, raws, r0:s.r0, c0:s.c0}; return tsv;
+}
+function parseTSV(t){
+  t = t.replace(/\r\n?/g,'\n'); if (t.endsWith('\n')) t = t.slice(0,-1);
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i=0;i<t.length;i++){ const ch = t[i];
+    if (q){ if (ch==='"'){ if (t[i+1]==='"'){ cur+='"'; i++; } else q = false; } else cur += ch; }
+    else if (ch==='"' && cur==='') q = true; else if (ch==='\t'){ row.push(cur); cur=''; } else if (ch==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; } else cur += ch; }
+  row.push(cur); rows.push(row); return rows;
+}
+function shiftF(f, dr, dc){ return f.replace(/("(?:[^"]|"")*")|(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])/g, (m, str, d1, col, d2, row) => {
+  if (str) return str; const c = d1 ? colIdx(col) : colIdx(col)+dc, r = d2 ? +row : +row+dr; if (c<0||r<1) return '#REF!'; return d1+colName(c)+d2+r; }); }
+function pasteText(t){
+  const a = GRID.act, ch = [];
+  if (GRID.clip && t === GRID.clip.tsv){ const dr = a.r-GRID.clip.r0, dc = a.c-GRID.clip.c0;
+    GRID.clip.raws.forEach((R,i)=>R.forEach((v,j)=>{ if (a.r+i<GR.NR && a.c+j<GR.NC) ch.push({k:ckey(a.r+i,a.c+j), v: v && v[0]==='=' ? shiftF(v,dr,dc) : v}); }));
+  } else {
+    const rows = parseTSV(t); const s = normSel();
+    if (rows.length===1 && rows[0].length===1 && (s.r1>s.r0 || s.c1>s.c0)){ for (let r=s.r0;r<=s.r1;r++) for (let c=s.c0;c<=s.c1;c++) ch.push({k:ckey(r,c), v:rows[0][0]}); }
+    else rows.forEach((R,i)=>R.forEach((v,j)=>{ if (a.r+i<GR.NR && a.c+j<GR.NC) ch.push({k:ckey(a.r+i,a.c+j), v}); }));
+    if (rows.length>1 || rows[0].length>1) GRID.sel = {r0:a.r, c0:a.c, r1:Math.min(GR.NR-1,a.r+rows.length-1), c1:Math.min(GR.NC-1,a.c+Math.max(...rows.map(r=>r.length))-1)};
+  }
+  if (ch.length) setCells(ch); toast(`הודבקו ${ch.length} תאים`);
+}
+/* events */
+document.addEventListener('mousedown', e => {
+  const cell = e.target.closest?.('#glayer .gc'); const rs = e.target.closest?.('.grs');
+  if (rs){ e.preventDefault(); const c = +rs.dataset.rs, sh = curSheet(), x0 = e.clientX, w0 = colW(sh,c);
+    const mv = ev => { sh.colW ||= {}; sh.colW[c] = Math.max(40, w0 + (ev.clientX - x0)); buildColX(sh); $('#gspace').style.width = (GR.HW+GRID.colX[GR.NC])+'px'; drawGrid(); };
+    const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); save(); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); return; }
+  const hc = e.target.closest?.('#glayer .gch'), hr = e.target.closest?.('#glayer .grh');
+  if (hc){ const c=+hc.dataset.col; GRID.act={r:0,c}; GRID.anchor={r:0,c}; GRID.sel={r0:0,c0:c,r1:GR.NR-1,c1:c}; drawGrid(); syncFx(); return; }
+  if (hr){ const r=+hr.dataset.row; GRID.act={r,c:0}; GRID.anchor={r,c:0}; GRID.sel={r0:r,c0:0,r1:r,c1:GR.NC-1}; drawGrid(); syncFx(); return; }
+  if (!cell) return;
+  if (GRID.editing){ const ed=$('#gedit'); if (ed.value.startsWith('=') && /[(+\-*/,:=<>&^]$/.test(ed.value)){ e.preventDefault(); ed.value += ckey(+cell.dataset.r, +cell.dataset.c); ed.focus(); return; } commitEdit(0,0); }
+  const r = +cell.dataset.r, c = +cell.dataset.c;
+  if (e.shiftKey) gotoCell(r, c, true); else { gotoCell(r, c); GRID.drag = true; }
+});
+document.addEventListener('mousemove', e => { if (!GRID.drag) return; const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#glayer .gc'); if (!cell) return;
+  const r = +cell.dataset.r, c = +cell.dataset.c; const s = GRID.sel || {}; if (s.r1===r && s.c1===c) return; GRID.sel = {r0:GRID.anchor.r, c0:GRID.anchor.c, r1:r, c1:c}; drawGrid(); });
+document.addEventListener('mouseup', () => { GRID.drag = false; });
+document.addEventListener('dblclick', e => { if (e.target.closest?.('#glayer .gc')) startEdit(); });
+let gTapT = 0, gTapK = '';
+document.addEventListener('touchend', e => { const cell = e.target.closest?.('#glayer .gc'); if (!cell) return; const k = cell.dataset.r+':'+cell.dataset.c; if (Date.now()-gTapT < 350 && gTapK===k){ e.preventDefault(); startEdit(); } gTapT = Date.now(); gTapK = k; });
+document.addEventListener('keydown', e => {
+  if (UI.view!=='grid' || !S) return;
+  const ed = $('#gedit'), inEd = document.activeElement === ed, inFx = document.activeElement === $('#gfx'), inGrid = document.activeElement === $('#gwrap');
+  if (inEd){
+    if (e.key==='Enter'){ e.preventDefault(); commitEdit(e.shiftKey?-1:1, 0); } else if (e.key==='Tab'){ e.preventDefault(); commitEdit(0, e.shiftKey?-1:1); } else if (e.key==='Escape'){ e.preventDefault(); cancelEdit(); }
+    return; }
+  if (inFx){ if (e.key==='Enter'){ e.preventDefault(); const a=GRID.act; setCells([{k:ckey(a.r,a.c), v:$('#gfx').value}]); $('#gwrap').focus(); gotoCell(a.r+1,a.c); } else if (e.key==='Escape'){ syncFx(); $('#gwrap').focus(); } return; }
+  if (!inGrid) return;
+  const a = GRID.act, cur = e.shiftKey && GRID.cur ? GRID.cur : a, mod = e.ctrlKey || e.metaKey;
+  const mv = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]}[e.key];
+  if (mv){ e.preventDefault(); if (e.shiftKey){ const b = GRID.cur || {...a}; gotoCell(b.r+mv[0], b.c+mv[1], true); } else { GRID.cur = null; gotoCell(a.r+mv[0], a.c+mv[1]); } return; }
+  if (e.key==='Enter'){ e.preventDefault(); if (e.shiftKey) gotoCell(a.r-1,a.c); else startEdit(); return; }
+  if (e.key==='Tab'){ e.preventDefault(); gotoCell(a.r, a.c+(e.shiftKey?-1:1)); return; }
+  if (e.key==='F2'){ e.preventDefault(); startEdit(); return; }
+  if (e.key==='Delete' || e.key==='Backspace'){ e.preventDefault(); ACT.gClear(); return; }
+  if (mod && e.key.toLowerCase()==='z'){ e.preventDefault(); ACT.gUndo(); return; }
+  if (mod && e.key.toLowerCase()==='a'){ e.preventDefault(); ACT.gAll(); return; }
+  if (!mod && !e.altKey && e.key.length===1){ e.preventDefault(); GRID.cur = null; startEdit(e.key); }
+});
+document.addEventListener('copy', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); e.clipboardData.setData('text/plain', selTSV()); toast('הועתק ✓ — אפשר להדביק גם באקסל'); });
+document.addEventListener('cut', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); e.clipboardData.setData('text/plain', selTSV()); ACT.gClear(); });
+document.addEventListener('paste', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); pasteText(e.clipboardData.getData('text/plain')); });
+document.addEventListener('input', e => { if (e.target.id==='gfx' && GRID.editing==null){} });
 
 /* =====================================================================
    GOALS & PROJECTS
@@ -1453,7 +1817,7 @@ function vSheet(k, id){
    ===================================================================== */
 const MORE = [
   {k:'week', i:'🗓️', t:'מבט שבועי'}, {k:'habits', i:'🔁', t:'הרגלים ורצפים'},
-  {k:'motiv', i:'🎧', t:'ספריית מוטיבציה (סרטונים ופודקאסטים)'}, {k:'review', i:'🎬', t:'Film Study — סקירה שבועית'}, {k:'quotes', i:'✨', t:'השראה ומשפטים'}, {k:'journal', i:'📓', t:'יומן בוקר / ערב'},
+  {k:'grid', i:'📊', t:'טבלאות (כמו אקסל)'}, {k:'motiv', i:'🎧', t:'ספריית מוטיבציה (סרטונים ופודקאסטים)'}, {k:'review', i:'🎬', t:'Film Study — סקירה שבועית'}, {k:'quotes', i:'✨', t:'השראה ומשפטים'}, {k:'journal', i:'📓', t:'יומן בוקר / ערב'},
   {k:'settings', i:'⚙️', t:'הגדרות, אבטחה וגיבוי'}, {k:'wsettings', i:'🏋️', t:'סוגי אימונים ויעדים'}
 ];
 function renderMore(){
@@ -1586,6 +1950,10 @@ function moreSettings(){
     <input class="inp" type="password" dir="ltr" id="ck" style="margin-top:8px" placeholder="sk-ant-..." value="${esc(s.claudeKey||'')}" autocomplete="off">
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="saveClaude">שמור</button><button class="btn sm soft" data-act="testClaude">בדוק חיבור</button>${s.claudeKey?'<span class="badge">מחובר</span>':''}</div>
   </div>
+  <div class="card"><h3>💬 וואטסאפ</h3>
+    <div class="muted">יש לך שני וואטסאפים? בחר איזה ייפתח מכפתור "💬 וואטסאפ" (באנדרואיד).</div>
+    <div class="seg" style="margin-top:8px">${[['auto','ברירת המחדל של הטלפון'],['regular','WhatsApp רגיל'],['business','WhatsApp Business']].map(([v,l])=>`<button class="${(s.waApp||'auto')===v?'on':''}" data-act="waApp" data-v="${v}">${l}</button>`).join('')}</div>
+  </div>
   <div class="card"><h3>🐍 Mamba</h3>
     <div class="list-item"><span class="grow">🌅 שעת יעד ל-4AM Club</span><input class="inp" type="time" style="width:auto" data-bind="wakeTarget" value="${esc(s.wakeTarget)}"></div>
     <div class="list-item"><span class="grow">⏱️ אורך ברירת מחדל ל-Mamba Mode</span><select class="inp" style="width:auto" data-bind="focusMin">${[25,45,50,60,90].map(n=>`<option value="${n}" ${s.focusMin==n?'selected':''}>${n} דק׳</option>`).join('')}</select></div>
@@ -1713,7 +2081,7 @@ const ACT = {
   closeSheet, lockNow,
   async setup(){
     const a = $('#p1').value, b = $('#p2').value;
-    if (a.length < 8) return lerr('הקוד צריך להיות לפחות 8 תווים');
+    if (a.length < 4) return lerr('הקוד צריך להיות לפחות 4 תווים');
     if (a !== b) return lerr('הקודים לא תואמים');
     lerr('יוצר כספת מוצפנת…');
     const salt = rand(16), raw = rand(32), kek = await passKey(a, salt, PBKDF2_ITER);
@@ -1751,14 +2119,14 @@ const ACT = {
   async bioOn(){ try { await bioEnroll(); closeSheet(); toast('טביעת אצבע הופעלה ✓'); render(); } catch(e){ if (e.name==='NotAllowedError') return; alertSheet(esc(e.message)); } },
   bioOff(){ VAULT.bio = null; writeEnvelope(VAULT); toast('טביעת אצבע כובתה'); render(); },
   changePass(){
-    openSheet(`<h3>🔑 שינוי קוד</h3><input class="inp" type="password" id="cp0" placeholder="קוד נוכחי"><label class="f">קוד חדש (8+ תווים)</label><input class="inp" type="password" id="cp1"><label class="f">שוב</label><input class="inp" type="password" id="cp2"><div class="err" id="cperr"></div>
+    openSheet(`<h3>🔑 שינוי קוד</h3><input class="inp" type="password" id="cp0" placeholder="קוד נוכחי"><label class="f">קוד חדש (4+ תווים)</label><input class="inp" type="password" id="cp1"><label class="f">שוב</label><input class="inp" type="password" id="cp2"><div class="err" id="cperr"></div>
       <p class="muted">גיבויים ישנים ייפתחו עם הקוד הישן. מומלץ ליצור גיבוי חדש אחרי השינוי.</p>
       <div class="sheetbtns"><button class="btn" data-act="doChangePass">שנה קוד</button></div>`);
   },
   async doChangePass(){
     const e = m => $('#cperr').textContent = m;
     try { const k0 = await passKey($('#cp0').value, unb64(VAULT.salt), VAULT.iter); await aesDec(k0, VAULT.wp); } catch(x){ return e('הקוד הנוכחי שגוי'); }
-    const a=$('#cp1').value, b=$('#cp2').value; if (a.length<8) return e('לפחות 8 תווים'); if (a!==b) return e('הקודים לא תואמים');
+    const a=$('#cp1').value, b=$('#cp2').value; if (a.length<4) return e('לפחות 4 תווים'); if (a!==b) return e('הקודים לא תואמים');
     const salt = rand(16), kek = await passKey(a, salt, PBKDF2_ITER);
     VAULT.salt = b64(salt); VAULT.iter = PBKDF2_ITER; VAULT.wp = await aesEnc(kek, DKraw); writeEnvelope(VAULT);
     closeSheet(); toast('הקוד שונה ✓');
@@ -1931,7 +2299,7 @@ const ACT = {
   async shareBank(el){ try { await navigator.share({text:bankText(S.vault.banks.find(x=>x.id===el.dataset.id))}); } catch(e){} },
   genPass(){ const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_'; const r=rand(20); $('#v-pass').value=[...r].map(b=>cs[b%cs.length]).join(''); },
 
-  moreOpen(el){ UI.moreView = el.dataset.k || null; if (UI.view!=='more') go('more'); else render(); $('#main').scrollTop=0; },
+  moreOpen(el){ if (el.dataset.k==='grid') return go('grid'); UI.moreView = el.dataset.k || null; if (UI.view!=='more') go('more'); else render(); $('#main').scrollTop=0; },
   weekNav(el){ UI.curDate = addDays(UI.curDate, +el.dataset.d); render(); },
   jNav(el){ UI.curDate = addDays(UI.curDate, +el.dataset.d); render(); },
   jTab(el){ UI.jTab = el.dataset.v; render(); },
@@ -1979,7 +2347,15 @@ const ACT = {
   copyFrom(el){ copy(val(el.dataset.t)); },
   /* assistant */
   recLang(el){ S.settings.voiceLang = el.dataset.v; save(); voiceStop(); const keep = val('vtext'); recSheet(REC); $('#vtext').value = keep; },
-  aMsg(){ const key = !!S.settings.claudeKey;
+  waApp(el){ S.settings.waApp = el.dataset.v; save(); render(); toast('נשמר ✓'); },
+  dictF(el){ dictate(el, el.dataset.t, el.dataset.l); },
+  msgLang(el){ S.settings.msgLang = el.dataset.v; save(); el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); const mic=$('#m-mic'); if (mic) mic.dataset.l = el.dataset.v; },
+  whenPick(el){ const [d,t] = WHEN[+el.dataset.i](); $('#m-date').value = d; $('#m-time').value = t; $('#m-tz').value = ''; el.parentElement.querySelectorAll('button').forEach(b=>b.style.borderColor = b===el ? 'var(--acc)' : ''); },
+  whenClear(){ $('#m-date').value=''; $('#m-time').value=''; },
+  async askNotif(){ try { const r = await Notification.requestPermission(); toast(r==='granted'?'התראות אושרו ✓':'ההתראות לא אושרו'); } catch(e){ toast('הדפדפן לא תומך בהתראות'); } render(); },
+  aCall(){ callSheet({kind:'call', to:'', text:''}); },
+  aMsgForm(){ msgSheet({to:'', text:'', lang:LANG2[S.settings.msgLang||'es-ES']}); },
+  aMsg(){ if (!S.settings.claudeKey) return ACT.aMsgForm(); const key = true;
     recSheet({title:'✉️ הודעה לשליחה', btn: key?'🤖 סדר לי את ההודעה':'המשך ←',
       hint: key ? 'הקלט את ההודעה, ואמור למי, באיזו שפה ומתי להזכיר לך. למשל: <i>"הודעה לקרלה בספרדית: תשלחי לי בבקשה את הדוחות של סוף החודש. תזכיר לי מחר ב-8 בבוקר שעון פנמה"</i>'
                 : 'הקלט את ההודעה. את הנמען, השפה וזמן התזכורת תבחר במסך הבא.',
@@ -1987,23 +2363,25 @@ const ACT = {
         let m = {to:'', text:t, lang:'', date:'', time:'', tz:''}, via = '';
         if (key){ try {
             const j = await claudeJSON(`You are a personal assistant. The user dictated (often in Hebrew) a message they want to send later, possibly with instructions about the recipient, the language, and when to remind them. Now: ${nowCtx()}.
-Return ONLY JSON: {"to":"recipient name or empty","message":"the final message to send, written in the language they asked for (if none, keep the dictated language), natural friendly WhatsApp style, without the instructions","lang":"two-letter code of the message language","date":"YYYY-MM-DD of the reminder or empty","time":"HH:MM 24h of the reminder or empty","tz":"IANA time zone if they named one (e.g. Panama -> America/Panama), else empty"}
+If the user only wants a reminder to TALK to / call someone (no message to send), set "kind":"call" and put the topic in "message". Otherwise "kind":"msg".
+Return ONLY JSON: {"kind":"msg|call","to":"recipient name or empty","message":"the final message to send, written in the language they asked for (if none, keep the dictated language), natural friendly WhatsApp style, without the instructions","lang":"two-letter code of the message language","date":"YYYY-MM-DD of the reminder or empty","time":"HH:MM 24h of the reminder or empty","tz":"IANA time zone if they named one (e.g. Panama -> America/Panama), else empty"}
 Dictation: <<<${t}>>>`);
-            m = {to:j.to||'', text:j.message||t, lang:j.lang||'', date:j.date||'', time:j.time||'', tz:TZS.some(z=>z[0]===j.tz)?j.tz:(j.tz||'')}; via = '🤖 Claude תמלל, ניסח ותזמן — בדוק ותקן אם צריך.';
+            m = {kind: j.kind==='call'?'call':'msg', to:j.to||'', text:j.message||t, lang:j.lang||'', date:j.date||'', time:j.time||'', tz:TZS.some(z=>z[0]===j.tz)?j.tz:(j.tz||'')}; via = '🤖 Claude תמלל, ניסח ותזמן — בדוק ותקן אם צריך.';
           } catch(e){ via = '⚠️ Claude לא זמין כרגע ('+esc(e.message)+') — ההודעה נשמרה כפי שהוקלטה.'; } }
         else { const p = pickDate(t, todayS()), q = parseTime(p.text); if (q.time && p.text!==t || q.time) { m.date = p.date; m.time = q.time; } }
         msgSheet(m, via);
       }}); },
-  async mTranslate(){ const lang = val('m-lang'), t = val('m-text'); if (!t) return; if (!lang) return toast('בחר שפה'); toast('🤖 מתרגם…');
+  async mTranslate(){ const lang = LANG2[S.settings.msgLang||'es-ES'] || 'es', t = val('m-text'); if (!t) return; toast('🤖 מתרגם…');
     try { const j = await claudeJSON(`Rewrite this message in ${({es:'Spanish',en:'English',he:'Hebrew',pt:'Portuguese'})[lang]||lang}, natural friendly WhatsApp style, same meaning. Return ONLY JSON {"message":"..."}.\nMessage: <<<${t}>>>`); $('#m-text').value = j.message||t; toast('תורגם ✓'); } catch(e){ toast('שגיאה: '+e.message); } },
-  mGTranslate(){ if (!val('m-lang')) return toast('בחר שפה'); window.open(`https://translate.google.com/?sl=auto&tl=${val('m-lang')}&text=${encodeURIComponent(val('m-text'))}&op=translate`, '_blank', 'noopener'); },
+  mGTranslate(){ const tl = LANG2[S.settings.msgLang||'es-ES'] || 'es'; window.open(`https://translate.google.com/?sl=auto&tl=${tl}&text=${encodeURIComponent(val('m-text'))}&op=translate`, '_blank', 'noopener'); },
   msgSave(el){
-    const id = el.dataset.id, text = val('m-text'); if (!text) return toast('ההודעה ריקה');
+    const id = el.dataset.id, text = val('m-text'); if (!text && el.dataset.kind!=='call') return toast('ההודעה ריקה'); if (el.dataset.kind==='call' && !val('m-to')) return toast('עם מי?');
     const date = val('m-date'), time = val('m-time'), tz = val('m-tz');
     const remindAt = date && time ? zonedToUtc(date, time, tz||LTZ) : null;
-    const o = {to:val('m-to'), text, lang:val('m-lang'), tz, remindAt, notified: remindAt ? remindAt<=Date.now() && false : false};
+    const kind = el.dataset.kind || 'msg';
+    const o = {kind, to:val('m-to'), text, lang: kind==='msg' ? (LANG2[S.settings.msgLang||'es-ES'] || '') : '', tz, remindAt, notified:false, cal: $('#m-cal')?.checked};
     let m; if (id){ m = S.outbox.find(x=>x.id===id); Object.assign(m, o); } else { m = {id:uid(), created:Date.now(), sent:false, ...o}; S.outbox.push(m); }
-    if (remindAt && $('#m-cal')?.checked) openCal(`✉️ לשלוח${m.to?' ל'+m.to:''}: ${text.slice(0,40)}`, remindAt, remindAt+15*60000, text);
+    if (remindAt && $('#m-cal')?.checked) openCal(kind==='call' ? `📞 לדבר עם ${m.to}${text?': '+text.slice(0,40):''}` : `✉️ לשלוח${m.to?' ל'+m.to:''}: ${text.slice(0,40)}`, remindAt, remindAt+15*60000, text);
     try { if (remindAt && window.Notification && Notification.permission==='default') Notification.requestPermission(); } catch(e){}
     save(); closeSheet(); if (UI.view!=='assist') go('assist'); else render(); updateBadge(); toast('נשמר ✓');
   },
@@ -2036,6 +2414,28 @@ Dictation: <<<${t}>>>`);
   },
   slotFocus(el){ el.closest('.slot').querySelector('.slotin')?.focus(); },
   slotInline(el){ addInline(el); },
+  gTab(el){ UI.sheetId = el.dataset.id; GRID.sel=null; GRID.act={r:0,c:0}; GRID.undo=[]; render(); },
+  gNew(){ const n = S.sheets.length+1; const sh = {id:uid(), name:'גיליון '+n, cells:{}, colW:{}}; S.sheets.push(sh); UI.sheetId = sh.id; save(); render(); },
+  gSheetEdit(){ const sh = curSheet();
+    openSheet(`<h3>✎ גיליון</h3><label class="f">שם</label><input class="inp" id="gsn" value="${esc(sh.name)}">
+      <div class="sheetbtns"><button class="btn" id="gss">שמור</button><button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" id="gsd">מחק גיליון</button></div>`, s => {
+      s.querySelector('#gss').onclick = () => { sh.name = val('gsn') || sh.name; save(); closeSheet(); render(); };
+      const d = s.querySelector('#gsd'); d.onclick = () => { if (!confirmed(d)) return; S.sheets = S.sheets.filter(x=>x!==sh); UI.sheetId = null; save(); closeSheet(); render(); };
+    }); },
+  gUndo(){ const last = GRID.undo.pop(); if (!last) return toast('אין מה לבטל'); const sh = curSheet(); for (const {k,v} of last){ if (v==null) delete sh.cells[k]; else sh.cells[k] = v; } GRID.cache = new Map(); save(); drawGrid(); syncFx(); },
+  gClear(){ const s = normSel(), sh = curSheet(), ch = [];
+    for (const k of Object.keys(sh.cells)){ const m = /^([A-Z]+)(\d+)$/.exec(k), c = colIdx(m[1]), r = +m[2]-1; if (r>=s.r0&&r<=s.r1&&c>=s.c0&&c<=s.c1) ch.push({k, v:''}); }
+    if (ch.length) setCells(ch); },
+  gCopy(){ const t = selTSV(); copy(t, '— אפשר להדביק גם באקסל'); $('#gwrap')?.focus(); },
+  async gPaste(){ try { const t = await navigator.clipboard.readText(); if (!t) return toast('הלוח ריק'); pasteText(t); } catch(e){ toast('אין הרשאה ללוח — לחץ על הטבלה ואז Ctrl+V'); } $('#gwrap')?.focus(); },
+  gSum(){ const s = normSel(), sh = curSheet(); const r = Math.min(GR.NR-1, s.r1+1);
+    if (s.c0===s.c1 && s.r0===s.r1){ // single cell: sum the numbers above it
+      let r0 = s.r0-1; while (r0>=0 && sh.cells[ckey(r0,s.c0)]!=null) r0--; if (r0+1 > s.r0-1) return toast('בחר את העמודה לסכימה');
+      setCells([{k:ckey(s.r0,s.c0), v:`=SUM(${ckey(r0+1,s.c0)}:${ckey(s.r0-1,s.c0)})`}]); return; }
+    const ch = []; for (let c=s.c0;c<=s.c1;c++) ch.push({k:ckey(r,c), v:`=SUM(${ckey(s.r0,c)}:${ckey(s.r1,c)})`}); setCells(ch); gotoCell(r, s.c0); },
+  gWider(){ const sh = curSheet(), s = normSel(); sh.colW ||= {}; for (let c=s.c0;c<=Math.min(s.c1, s.c0+50);c++) sh.colW[c] = Math.min(600, colW(sh,c)+60); buildColX(sh); $('#gspace').style.width=(GR.HW+GRID.colX[GR.NC])+'px'; save(); drawGrid(); },
+  gAll(){ GRID.sel = {r0:0,c0:0,r1:GR.NR-1,c1:GR.NC-1}; drawGrid(); },
+  openGrid(){ go('grid'); },
   dayMode(el){ S.settings.dayMode = el.dataset.v; save(); refreshDay(el.dataset.date); },
   slotAdd(el){ const d=el.dataset.date, h=el.dataset.h;
     openSheet(`<h3>➕ משימה ${h?`ב-${h}:00`:'ללא שעה'}</h3><input class="inp" id="sa-t" placeholder="מה צריך לעשות?" enterkeyhint="done">
@@ -2052,9 +2452,9 @@ Dictation: <<<${t}>>>`);
     if (!text) return toast('לא נקלט טקסט עדיין');
     let items, via = '';
     if (S.settings.claudeKey){ el.textContent = '🤖 Claude מסדר…'; try { items = await claudeTasks(text, d); via = '🤖 סודר על ידי Claude.'; } catch(e){ via = '⚠️ Claude לא זמין כרגע — סודר מקומית.'; } }
-    if (!items) items = localParse(text);
+    if (!items) items = localParse(text).map(x => { const p = pickDate(x.text, d); return {...x, text:p.text, date:p.date}; });
     if (!items.length) return toast('לא זוהו משימות');
-    reviewSheet(d, items, via);
+    reviewSheet(d, items, via, items.some(x=>x.date && x.date!==d));
   },
   vAddRow(){ $('#vrows').insertAdjacentHTML('beforeend', `<div class="vrow"><input class="inp grow"><input class="inp" type="time"><button class="cp" data-act="rmRowV">✕</button></div>`); },
   rmRowV(el){ el.closest('.vrow').remove(); },
