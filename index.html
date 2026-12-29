@@ -287,6 +287,20 @@ nav button{position:relative}
 #luckysheet{position:absolute;inset:0}
 .lsload{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);z-index:1}
 html[dir=ltr] header, html[dir=ltr] nav, html[dir=ltr] #sheetBg, html[dir=ltr] #toast, html[dir=ltr] #lock, html[dir=ltr] #player{direction:rtl}
+.vcrumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:8px 0 4px;color:var(--mute)}
+.vcrumb{border:1px solid transparent;background:none;border-radius:10px;padding:5px 9px;font-size:14px;color:var(--mute)}
+.vcrumb.on{color:var(--ink);font-weight:700}
+.vfolders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 10px}
+.vfold{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px;cursor:pointer;position:relative;text-align:start;font-size:14.5px}
+.vfold .vfi{font-size:22px}
+.vfold .vfn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.vfold .vfc{font-size:12px;color:var(--mute);background:var(--bg);border-radius:8px;padding:1px 7px}
+.vfold .vfe{border:0;background:none;color:var(--mute);padding:2px 4px;opacity:.6}
+.vfold.vnew{border-style:dashed;color:var(--mute);justify-content:center}
+.dropok{outline:2px dashed var(--acc)!important;background:var(--acc2)!important}
+.vitem.dragging,.vfold.dragging{opacity:.4}
+.vgrip{cursor:grab;color:var(--mute);opacity:.5;font-size:14px}
+@media (hover:none){.vgrip{display:none}}
 #player{display:flex;align-items:center;gap:8px;background:#141414;color:#f1f1f1;padding:8px 12px;position:relative}
 #player .pn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player button{border:0;background:#2a2a2d;color:#f2b705;border-radius:10px;width:40px;height:38px;font-size:16px}
@@ -1566,32 +1580,77 @@ const VT = {
   notes:{ t:'📝 פתקים וקודים', one:'פתק', fields:[ ['title','כותרת','text',{}], ['body','תוכן','textarea',{copy:1}]]}
 };
 const titleOf = (k,x) => x.label||x.site||x.name||x.title||'(ללא שם)';
-function renderVault(){
-  const k = UI.vaultTab, conf = VT[k], q = UI.vq.toLowerCase();
-  const items = S.vault[k].filter(x => !q || JSON.stringify(x).toLowerCase().includes(q))
-                .sort((a,b)=>titleOf(k,a).localeCompare(titleOf(k,b),'he'));
-  let h = `<div class="seg">${Object.entries(VT).map(([kk,c])=>`<button class="${kk===k?'on':''}" data-act="vaultTab" data-v="${kk}">${c.t}</button>`).join('')}</div>
-    <input class="inp search" id="vq" placeholder="🔍 חיפוש…" value="${esc(UI.vq)}" data-bind="vq">`;
-  if (!items.length) h += `<div class="empty">${S.vault[k].length?'לא נמצאו תוצאות':'עוד אין כאן כלום'}</div>`;
-  for (const x of items){
-    h += `<div class="vitem"><div class="vh"><b>${esc(titleOf(k,x))}</b>${k==='banks'?`<span class="badge ${x.kind==='biz'?'biz':''}">${x.kind==='biz'?'עסקי':'אישי'}</span>`:''}<button class="cp" data-act="editV" data-id="${x.id}">✎</button></div>`;
-    for (const [f,label,type,o] of conf.fields){
-      if (['label','kind','site','name','title'].includes(f) || !x[f]) continue;
-      if (f==='title' || (k==='notes'&&f==='title')) continue;
-      const shown = o.secret ? '••••••••' : esc(x[f]);
-      h += `<div class="fld"><span class="fl">${label}</span><span class="fv ${o.ltr?'':'rtl'}" ${o.secret?`data-secret="${x.id}"`:''}>${o.link?`<a href="${esc(x[f])}" target="_blank" rel="noopener">${shown}</a>`:o.tel?`<a href="tel:${esc(x[f])}">${shown}</a>`:shown.replace(/\n/g,'<br>')}</span>
-        ${o.secret?`<button class="cp" data-act="reveal" data-id="${x.id}">👁</button>`:''}
-        ${o.copy?`<button class="cp" data-act="copyF" data-k="${k}" data-id="${x.id}" data-f="${f}">העתק</button>`:''}</div>`;
-    }
-    if (k==='banks') h += `<div class="vact">
-        <div class="seg" style="padding:0">${['es','en','he'].map(l=>`<button class="${(S.settings.copyLang||'es')===l?'on':''}" data-act="copyLang" data-v="${l}" style="padding:4px 10px">${l.toUpperCase()}</button>`).join('')}</div>
-        <button class="btn sm" data-act="copyBank" data-id="${x.id}">📋 העתק הכול</button>
-        ${navigator.share?`<button class="btn sm soft" data-act="shareBank" data-id="${x.id}">📤 שתף</button>`:''}</div>`;
-    if (k==='contacts' && x.phone) h += `<div class="vact"><a class="btn sm soft" style="text-decoration:none" href="https://wa.me/${esc(x.phone.replace(/[^\d]/g,''))}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="btn sm soft" style="text-decoration:none" href="tel:${esc(x.phone)}">📞 חייג</a></div>`;
-    h += `</div>`;
+/* ---------- folders in the contacts / banks / notes area (like Windows Explorer) ---------- */
+const vF = k => (S.vfolders ||= {})[k] ||= [];
+const vCur = k => { const id = (UI.vfolder ||= {})[k]; return id && vF(k).some(f=>f.id===id) ? id : null; };
+function vPath(k, id){ const out = []; let f = vF(k).find(x=>x.id===id); while (f){ out.unshift(f); f = vF(k).find(x=>x.id===f.parent); } return out; }
+function vCount(k, fid){ const sub = vF(k).filter(f=>f.parent===fid); return S.vault[k].filter(x=>x.folder===fid).length + sub.reduce((n,f)=>n+vCount(k,f.id),0); }
+function vItemHTML(k, x, conf, showPath){
+  let h = `<div class="vitem" draggable="true" data-drag="item:${x.id}"><div class="vh"><span class="vgrip" title="גרור לתיקייה">⠿</span><b>${esc(titleOf(k,x))}</b>${k==='banks'?`<span class="badge ${x.kind==='biz'?'biz':''}">${x.kind==='biz'?'עסקי':'אישי'}</span>`:''}
+    ${showPath && x.folder ? `<span class="badge">📁 ${esc(vPath(k,x.folder).map(f=>f.name).join(' › '))}</span>` : ''}<button class="cp" data-act="vMoveSheet" data-id="${x.id}" title="העבר לתיקייה">📁</button><button class="cp" data-act="editV" data-id="${x.id}">✎</button></div>`;
+  for (const [f,label,type,o] of conf.fields){
+    if (['label','kind','site','name','title'].includes(f) || !x[f]) continue;
+    const shown = o.secret ? '••••••••' : esc(x[f]);
+    h += `<div class="fld"><span class="fl">${label}</span><span class="fv ${o.ltr?'':'rtl'}" ${o.secret?`data-secret="${x.id}"`:''}>${o.link?`<a href="${esc(x[f])}" target="_blank" rel="noopener">${shown}</a>`:o.tel?`<a href="tel:${esc(x[f])}">${shown}</a>`:shown.split('\n').map(l=>`<div dir="auto">${l||'&nbsp;'}</div>`).join('')}</span>
+      ${o.secret?`<button class="cp" data-act="reveal" data-id="${x.id}">👁</button>`:''}
+      ${o.copy?`<button class="cp" data-act="copyF" data-k="${k}" data-id="${x.id}" data-f="${f}">העתק</button>`:''}</div>`;
   }
-  h += `<button class="btn fab" data-act="editV">+ ${conf.one}</button>`;
+  if (k==='banks') h += `<div class="vact">
+      <div class="seg" style="padding:0">${['es','en','he'].map(l=>`<button class="${(S.settings.copyLang||'es')===l?'on':''}" data-act="copyLang" data-v="${l}" style="padding:4px 10px">${l.toUpperCase()}</button>`).join('')}</div>
+      <button class="btn sm" data-act="copyBank" data-id="${x.id}">📋 העתק הכול</button>
+      ${navigator.share?`<button class="btn sm soft" data-act="shareBank" data-id="${x.id}">📤 שתף</button>`:''}</div>`;
+  if (k==='contacts' && x.phone) h += `<div class="vact"><a class="btn sm soft" style="text-decoration:none" href="https://wa.me/${esc(x.phone.replace(/[^\d]/g,''))}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="btn sm soft" style="text-decoration:none" href="tel:${esc(x.phone)}">📞 חייג</a></div>`;
+  return h + `</div>`;
+}
+function renderVault(){
+  const k = UI.vaultTab, conf = VT[k], q = UI.vq.toLowerCase(), cur = vCur(k);
+  const rootName = {banks:'כל החשבונות', passwords:'כל הסיסמאות', contacts:'כל אנשי הקשר', links:'כל הלינקים', notes:'כל הפתקים'}[k];
+  let h = `<div class="seg">${Object.entries(VT).map(([kk,c])=>`<button class="${kk===k?'on':''}" data-act="vaultTab" data-v="${kk}">${c.t}</button>`).join('')}</div>
+    <input class="inp search" id="vq" placeholder="🔍 חיפוש בכל התיקיות…" value="${esc(UI.vq)}" data-bind="vq">`;
+  if (q){
+    const items = S.vault[k].filter(x => JSON.stringify(x).toLowerCase().includes(q)).sort((a,b)=>titleOf(k,a).localeCompare(titleOf(k,b),'he'));
+    h += items.length ? items.map(x=>vItemHTML(k,x,conf,true)).join('') : `<div class="empty">לא נמצאו תוצאות</div>`;
+  } else {
+    h += `<div class="vcrumbs"><button class="vcrumb ${cur?'':'on'}" data-act="vOpenF" data-f="" data-drop="">🏠 ${rootName}</button>${vPath(k,cur).map(f=>`<span>›</span><button class="vcrumb ${f.id===cur?'on':''}" data-act="vOpenF" data-f="${f.id}" data-drop="${f.id}">📁 ${esc(f.name)}</button>`).join('')}</div>`;
+    const subs = vF(k).filter(f=>(f.parent||null)===cur).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+    h += `<div class="vfolders">${subs.map(f=>`<div class="vfold" draggable="true" data-drag="folder:${f.id}" data-drop="${f.id}" data-act="vOpenF" data-f="${f.id}"><span class="vfi">📁</span><span class="vfn">${esc(f.name)}</span><span class="vfc">${vCount(k,f.id)}</span><button class="vfe" data-act="vFolderEdit" data-f="${f.id}" title="שם / מחיקה">✎</button></div>`).join('')}
+      <button class="vfold vnew" data-act="vFolderNew"><span class="vfi">＋</span><span class="vfn">תיקייה חדשה</span></button></div>`;
+    const items = S.vault[k].filter(x => (x.folder||null)===cur).sort((a,b)=>titleOf(k,a).localeCompare(titleOf(k,b),'he'));
+    if (!items.length && !subs.length) h += `<div class="empty">${cur?'התיקייה ריקה — גרור לכאן פריטים, או הוסף חדש':'עוד אין כאן כלום'}</div>`;
+    h += items.map(x=>vItemHTML(k,x,conf,false)).join('');
+    if (subs.length && items.length===0 && cur===null && S.vault[k].length) h += '';
+  }
+  h += `<button class="btn fab" data-act="editV">+ ${conf.one}${cur?' בתיקייה':''}</button>`;
   $q('#main').innerHTML = h;
+}
+function vMove(k, what, id, target){ // target: folder id or '' (root)
+  const t = target || null;
+  if (what==='item'){ const x = S.vault[k].find(i=>i.id===id); if (!x || (x.folder||null)===t) return false; x.folder = t || undefined; }
+  else { const f = vF(k).find(i=>i.id===id); if (!f || f.id===t || (f.parent||null)===t) return false;
+    if (t && vPath(k,t).some(p=>p.id===f.id)) { toast('אי אפשר להעביר תיקייה לתוך עצמה'); return false; } f.parent = t || undefined; }
+  save(); render(); toast(`הועבר ל${t ? '📁 '+vF(k).find(f=>f.id===t).name : 'ראשי'} ✓`); return true;
+}
+/* desktop drag & drop */
+document.addEventListener('dragstart', e => { const d = e.target.closest?.('[data-drag]'); if (!d || UI.view!=='vault') return; e.dataTransfer.setData('text/plain', d.dataset.drag); e.dataTransfer.effectAllowed = 'move'; d.classList.add('dragging'); });
+document.addEventListener('dragend', e => { e.target.closest?.('[data-drag]')?.classList.remove('dragging'); document.querySelectorAll('.dropok').forEach(x=>x.classList.remove('dropok')); });
+document.addEventListener('dragover', e => { const t = e.target.closest?.('[data-drop]'); if (!t || UI.view!=='vault') return; e.preventDefault(); document.querySelectorAll('.dropok').forEach(x=>x!==t&&x.classList.remove('dropok')); t.classList.add('dropok'); });
+document.addEventListener('dragleave', e => { const t = e.target.closest?.('[data-drop]'); if (t && !t.contains(e.relatedTarget)) t.classList.remove('dropok'); });
+document.addEventListener('drop', e => { const t = e.target.closest?.('[data-drop]'); if (!t || UI.view!=='vault') return; e.preventDefault(); t.classList.remove('dropok');
+  const [what, id] = (e.dataTransfer.getData('text/plain')||'').split(':'); if (what && id) vMove(UI.vaultTab, what, id, t.dataset.drop); });
+
+/* add items from a file (merge, nothing is replaced) */
+async function mergeImport(){
+  const f = await pickBackupFile(); if (!f) return; let J;
+  try { J = JSON.parse(await f.text()); if (!J.zenMerge) throw 0; } catch(e){ return alertSheet('הקובץ הזה לא נראה כמו קובץ פריטים של ZEN.'); }
+  let n = 0; const map = {};
+  for (const [k, list] of Object.entries(J.folders||{})) for (const fo of list){
+    const ex = vF(k).find(x=>x.name===fo.name && (x.parent||null)===(map[fo.parent]||null));
+    map[fo.key] = ex ? ex.id : (vF(k).push({id:uid(), name:fo.name, parent: map[fo.parent] || undefined}), vF(k).at(-1).id); }
+  for (const [k, titles] of Object.entries(J.removeByTitle||{})) S.vault[k] = S.vault[k].filter(x => !titles.includes(titleOf(k,x)));
+  for (const [k, list] of Object.entries(J.vault||{})) for (const it of list){
+    const {folderKey, ...rest} = it; if (S.vault[k].some(x => titleOf(k,x)===titleOf(k,rest) && JSON.stringify({...x,id:0,folder:0})===JSON.stringify({...x,...rest,id:0,folder:0}))) continue;
+    S.vault[k].push({id:uid(), ...rest, folder: map[folderKey] || undefined}); n++; }
+  save(); render(); toast(`נוספו ${n} פריטים ✓`);
 }
 const BANK_L = {
   es:{holder:'Titular',bank:'Banco',iban:'IBAN',swift:'SWIFT/BIC',account:'Número de cuenta',routing:'Routing/ABA',currency:'Moneda',taxid:'NIF/RUC',address:'Dirección'},
@@ -1764,6 +1823,7 @@ function moreSettings(){
     <div class="muted">גיבוי אחרון: ${lb?`${fmtDate(ds(new Date(lb)))} (${agoLabel(diffDays(todayS(), ds(new Date(lb))))})`:'אף פעם'}</div>
     <p class="muted">הקובץ מוצפן בקוד שלך. אפשר לשמור אותו בגוגל דרייב, במייל לעצמך או בכל מקום — בלי הקוד אי אפשר לקרוא אותו.</p>
     <div class="row" style="gap:8px"><button class="btn grow" data-act="exportBackup">📤 צור גיבוי</button><button class="btn ghost grow" data-act="importBackup">📥 שחזר מגיבוי</button></div>
+    <button class="btn soft wide" style="margin-top:8px;max-width:none" data-act="mergeImport">➕ הוסף פריטים מקובץ (בלי למחוק כלום)</button>
   </div>
   <div class="card"><h3>📅 Google Calendar</h3>
     ${gcal.enabled()?`<div class="list-item"><span class="grow">✅ מחובר</span><button class="cp" data-act="gcalOff">נתק</button></div>`:
@@ -2083,11 +2143,30 @@ const ACT = {
     }); },
 
   vaultTab(el){ UI.vaultTab = el.dataset.v; UI.vq=''; render(); },
+  vOpenF(el, e){ if (e?.target?.closest('.vfe')) return; (UI.vfolder ||= {})[UI.vaultTab] = el.dataset.f || null; render(); $q('#main').scrollTop = 0; },
+  vFolderNew(){ const k = UI.vaultTab;
+    openSheet(`<h3>📁 תיקייה חדשה</h3><input class="inp" id="vfn" placeholder="למשל: ספקים בסין">
+      <div class="sheetbtns"><button class="btn" id="vfs">צור</button></div>`, s => { const go2 = () => { const n = val('vfn'); if (!n) return; vF(k).push({id:uid(), name:n, parent: vCur(k) || undefined}); save(); closeSheet(); render(); };
+      s.querySelector('#vfs').onclick = go2; s.querySelector('#vfn').onkeydown = e => { if (e.key==='Enter') go2(); }; setTimeout(()=>s.querySelector('#vfn').focus(), 50); }); },
+  vFolderEdit(el){ const k = UI.vaultTab, f = vF(k).find(x=>x.id===el.dataset.f); if (!f) return;
+    openSheet(`<h3>📁 ${esc(f.name)}</h3><label class="f">שם</label><input class="inp" id="vfn" value="${esc(f.name)}">
+      <div class="sheetbtns"><button class="btn" id="vfs">שמור</button><button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" id="vfd">מחק תיקייה</button></div>
+      <p class="muted">מחיקת תיקייה לא מוחקת את מה שבתוכה — התוכן עובר תיקייה אחת למעלה.</p>`, s => {
+      s.querySelector('#vfs').onclick = () => { f.name = val('vfn') || f.name; save(); closeSheet(); render(); };
+      s.querySelector('#vfd').onclick = () => { const up = f.parent; S.vault[k].forEach(x=>{ if (x.folder===f.id) x.folder = up; }); vF(k).forEach(x=>{ if (x.parent===f.id) x.parent = up; });
+        S.vfolders[k] = vF(k).filter(x=>x!==f); if (UI.vfolder?.[k]===f.id) UI.vfolder[k] = up || null; save(); closeSheet(); render(); };
+    }); },
+  vMoveSheet(el){ const k = UI.vaultTab, x = S.vault[k].find(i=>i.id===el.dataset.id);
+    const opts = (pid, depth) => vF(k).filter(f=>(f.parent||null)===pid).sort((a,b)=>a.name.localeCompare(b.name,'he')).map(f=>`<button class="list-item" style="width:100%;border:0;background:none;text-align:start;padding-inline-start:${8+depth*18}px" data-act="vMoveTo" data-id="${x.id}" data-f="${f.id}">📁 ${esc(f.name)}${x.folder===f.id?' ✓':''}</button>`+opts(f.id, depth+1)).join('');
+    openSheet(`<h3>📁 להעביר את "${esc(titleOf(k,x))}" ל…</h3><button class="list-item" style="width:100%;border:0;background:none;text-align:start" data-act="vMoveTo" data-id="${x.id}" data-f="">🏠 ראשי${!x.folder?' ✓':''}</button>${opts(null,0)}
+      <div class="sheetbtns"><button class="btn soft" data-act="vFolderNew">+ תיקייה חדשה</button></div>`); },
+  vMoveTo(el){ closeSheet(); vMove(UI.vaultTab, 'item', el.dataset.id, el.dataset.f); },
+  mergeImport(){ mergeImport(); },
   editV(el){ vSheet(UI.vaultTab, el.dataset.id); },
   saveV(el){
     const k=UI.vaultTab, o={}; for (const [f] of VT[k].fields) o[f] = ($q('#v-'+f)?.value ?? '').trim();
     if (!titleOf(k,o) || titleOf(k,o)==='(ללא שם)') { if (!Object.values(o).some(Boolean)) return toast('אין מה לשמור'); }
-    if (el.dataset.id) Object.assign(S.vault[k].find(x=>x.id===el.dataset.id), o); else S.vault[k].push({id:uid(), ...o});
+    if (el.dataset.id) Object.assign(S.vault[k].find(x=>x.id===el.dataset.id), o); else S.vault[k].push({id:uid(), ...o, folder: vCur(k) || undefined});
     save(); closeSheet(); render(); toast('נשמר ✓');
   },
   delV(el){ openSheet(`<h3>למחוק?</h3><p class="muted">אי אפשר לבטל.</p><div class="sheetbtns"><button class="btn danger" data-act="delV2" data-id="${el.dataset.id}">מחק</button><button class="btn ghost" data-act="closeSheet">ביטול</button></div>`); },

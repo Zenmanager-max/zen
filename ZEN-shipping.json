@@ -1,0 +1,40 @@
+{
+ "zenMerge": 1,
+ "folders": {
+  "notes": [
+   {
+    "key": "ship",
+    "name": "📦 כתובות שילוח — צחי לוי"
+   }
+  ]
+ },
+ "removeByTitle": {
+  "notes": [
+   "📦 כתובות בארה״ב (קסיליירו)"
+  ]
+ },
+ "vault": {
+  "notes": [
+   {
+    "folderKey": "ship",
+    "title": "✈️ אווירי (aéreo) — נמען: Mateo Yaafar",
+    "body": "Mateo Yaafar\n8610 NW 72nd St\nPty-7375 PF\nMiami, Florida 33195\nUnited States\nTel: 305-406-3659"
+   },
+   {
+    "folderKey": "ship",
+    "title": "🧊 שביר (frágil)",
+    "body": "1345 NW 98th CT STE2\ncuchi\nDoral, Florida 33172\nUnited States\nTel: 786-360-2816"
+   },
+   {
+    "folderKey": "ship",
+    "title": "🚢 ימי (marítimo)",
+    "body": "1345 NW 98th CT STE2\ncuchi\nDoral, Florida 33172-2780\nUnited States\nTel: 786-360-2816"
+   },
+   {
+    "folderKey": "ship",
+    "title": "ℹ️ איך זה עובד",
+    "body": "הסוכן לכל שלושת סוגי השילוח: Tzachi Levy (פרטים באנשי קשר).\nאווירי — לשלוח על שם Mateo Yaafar.\nשביר וימי — לכתובת ב-Doral."
+   }
+  ]
+ }
+}
