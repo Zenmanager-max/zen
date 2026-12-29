@@ -283,6 +283,10 @@ nav button{position:relative}
 .grs{position:absolute;right:-3px;top:0;width:7px;height:100%;cursor:col-resize}
 #gedit{position:absolute;height:28px;z-index:8;border:2px solid var(--acc);padding:0 5px;font-size:13.5px;background:var(--card);outline:none;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #main.gridview{overflow:hidden;padding:0;display:flex;flex-direction:column}
+#lswrap{position:relative;flex:1;min-height:0}
+#luckysheet{position:absolute;inset:0}
+.lsload{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);z-index:1}
+html[dir=ltr] header, html[dir=ltr] nav, html[dir=ltr] #sheetBg, html[dir=ltr] #toast, html[dir=ltr] #lock, html[dir=ltr] #player{direction:rtl}
 #player{display:flex;align-items:center;gap:8px;background:#141414;color:#f1f1f1;padding:8px 12px;position:relative}
 #player .pn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player button{border:0;background:#2a2a2d;color:#f2b705;border-radius:10px;width:40px;height:38px;font-size:16px}
@@ -328,7 +332,7 @@ nav button{position:relative}
     <button data-nav="assist"><span>🤖</span>עוזר</button>
     <button data-nav="workouts"><span>💪</span>אימונים</button>
     <button data-nav="goals"><span>🎯</span>מטרות</button>
-    <button data-nav="vault"><span>🗝️</span>כספת</button>
+    <button data-nav="vault"><span>📇</span>קשרים</button>
     <button data-nav="more"><span>☰</span>עוד</button>
   </nav>
 </div>
@@ -344,7 +348,7 @@ nav button{position:relative}
    ZEN Manager — personal daily manager + encrypted vault
    All data lives ONLY on this device, encrypted with AES-256-GCM.
    ===================================================================== */
-const $ = s => document.querySelector(s);
+const $q = s => document.querySelector(s);   // not "$": the spreadsheet library needs jQuery's $
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
 const STORE_KEY = 'zen.vault.v1';
@@ -388,7 +392,7 @@ let S = null;          // decrypted data (memory only while unlocked)
 let DKraw = null, DK = null; // data key (memory only while unlocked)
 let VAULT = null;      // stored envelope
 let saveTimer = null;
-const UI = { view:'today', curDate:todayS(), qPick:2, wkOffset:0, goalTab:'goals', goalHorizon:null, vaultTab:'banks', vq:'', moreView:null, projId:null, jTab:'am', copyLang:'es', quoteIdx:null };
+const UI = { view:'today', curDate:todayS(), qPick:2, wkOffset:0, goalTab:'goals', goalHorizon:null, vaultTab:'contacts', vq:'', moreView:null, projId:null, jTab:'am', copyLang:'es', quoteIdx:null };
 
 let MEM = null; // fallback when storage is unavailable (e.g. sandboxed preview)
 function loadEnvelope(){ try { const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : MEM; } catch(e){ return MEM; } }
@@ -534,9 +538,9 @@ function seed(){
    ===================================================================== */
 let failCount = 0;
 function showLock(){
-  $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); closeSheet();
+  $q('#app').classList.add('hidden'); $q('#lock').classList.remove('hidden'); closeSheet();
   VAULT = loadEnvelope();
-  const body = $('#lockBody');
+  const body = $q('#lockBody');
   if (!VAULT){
     body.innerHTML = `
       <p>ברוך הבא. בחר <b>קוד סודי</b> שיצפין את כל המידע שלך (4 תווים לפחות).</p>
@@ -546,7 +550,7 @@ function showLock(){
       <button class="btn wide" data-act="setup">צור כספת</button>
       <p class="muted">⚠️ אין "שכחתי קוד". אף אחד — גם לא גוגל וגם לא אני — לא יכול לשחזר אותו.</p>
       <button class="link" data-act="importBackupLock">יש לי קובץ גיבוי — שחזר ממנו</button>`;
-    setTimeout(()=>$('#p1')?.focus(), 50);
+    setTimeout(()=>$q('#p1')?.focus(), 50);
   } else {
     body.innerHTML = `
       <p>הכנס קוד כדי לפתוח</p>
@@ -554,19 +558,19 @@ function showLock(){
       <div class="err" id="lerr"></div><div class="muted wide" id="lhint"></div>
       <button class="btn wide" data-act="unlock">פתח</button>
       ${VAULT.bio ? `<button class="btn soft wide" data-act="unlockBio">☝️ פתח עם טביעת אצבע</button>` : ''}`;
-    $('#p1').addEventListener('keydown', e => { if (e.key==='Enter') ACT.unlock(); });
+    $q('#p1').addEventListener('keydown', e => { if (e.key==='Enter') ACT.unlock(); });
     if (VAULT.bio && !document.hidden) setTimeout(()=>ACT.unlockBio().catch(()=>{}), 300);
-    else setTimeout(()=>$('#p1')?.focus(), 50);
+    else setTimeout(()=>$q('#p1')?.focus(), 50);
   }
 }
-function lerr(m){ const e=$('#lerr'); if (e) e.textContent = m||''; }
+function lerr(m){ const e=$q('#lerr'); if (e) e.textContent = m||''; }
 
 async function openWithDK(raw){
   DKraw = raw; DK = await importDK(raw);
   S = JSON.parse(dec.decode(await aesDec(DK, VAULT.data)));
   migrate();
   failCount = 0;
-  $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $q('#lock').classList.add('hidden'); $q('#app').classList.remove('hidden');
   UI.curDate = todayS();
   go(UI.view || 'today');
   try { navigator.storage?.persist?.(); } catch(e){}
@@ -586,7 +590,7 @@ function migrate(){
     delete S.workoutTypes; delete S.settings.gymTarget; delete S.settings.mmaTarget;
   }
   S.vault ||= {}; for (const k of ['banks','passwords','contacts','links','notes']) S.vault[k] ||= [];
-  S.motiv ||= defaultMotiv(); S.board ||= []; S.outbox ||= []; S.sheets ||= [];
+  S.motiv ||= defaultMotiv(); S.board ||= []; S.outbox ||= []; S.sheets ||= []; S.settings.pinned ||= [];
   for (const h of S.habits){
     if (h.name==='יוגה + מקלחת קרה') h.name='יוגה';
     if (h.name==='פורטוגזית') h.name='שפה זרה / מיומנות';
@@ -599,10 +603,11 @@ function migrate(){
 }
 
 async function lockNow(){
+  if (UI.view==='grid') leaveGrid();
   if (S) await flush();
   mamba.hide();
   S = null; DK = null; DKraw = null; gcal.token = null; gcal.cache = {};
-  $('#main').innerHTML = '';
+  $q('#main').innerHTML = '';
   showLock();
 }
 
@@ -644,7 +649,7 @@ let lastActive = Date.now(), hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (!S) return;
   if (!document.hidden) setTimeout(()=>{ try { updateBadge(); if (UI.view==='assist') render(); } catch(e){} }, 300);
-  if (document.hidden){ hiddenAt = Date.now(); flush(); }
+  if (document.hidden){ hiddenAt = Date.now(); if (UI.view==='grid') luckySave(); flush(); }
   else if (hiddenAt && Date.now()-hiddenAt > (S.settings.autoLock||3)*60000) lockNow();
 });
 setInterval(() => { if (S && !(S.focus && !S.focus.left) && Date.now()-lastActive > (S.settings.autoLock||3)*60000 * 3) lockNow(); }, 30000);
@@ -654,19 +659,19 @@ addEventListener('pagehide', () => { if (S) flush(); });
    UI helpers
    ===================================================================== */
 let toastT;
-function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
+function toast(m){ const t=$q('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
 async function copy(text, what){
   try { await navigator.clipboard.writeText(text); }
   catch(e){ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
   toast(`הועתק ✓ ${what||''}`);
 }
 function openSheet(html, mount){
-  $('#sheet').innerHTML = html; $('#sheetBg').classList.remove('hidden');
-  if (mount) mount($('#sheet'));
+  $q('#sheet').innerHTML = html; $q('#sheetBg').classList.remove('hidden');
+  if (mount) mount($q('#sheet'));
 }
-function closeSheet(){ $('#sheetBg').classList.add('hidden'); $('#sheet').innerHTML=''; }
-$('#sheetBg').addEventListener('click', e => { if (e.target.id==='sheetBg') closeSheet(); });
-const val = id => ($('#'+id)?.value ?? '').trim();
+function closeSheet(){ $q('#sheetBg').classList.add('hidden'); $q('#sheet').innerHTML=''; }
+$q('#sheetBg').addEventListener('click', e => { if (e.target.id==='sheetBg') closeSheet(); });
+const val = id => ($q('#'+id)?.value ?? '').trim();
 
 function day(d){ return S.days[d] || {oneThing:'', tasks:[], habits:{}, journal:{am:{},pm:{}}}; }
 function dayW(d){ return S.days[d] ||= {oneThing:'', tasks:[], habits:{}, journal:{am:{},pm:{}}}; }
@@ -690,8 +695,9 @@ const player = {
   async next(){
     let L; try { L = await clipsDB.all(); } catch(e){ return toast('אין גישה לאחסון במכשיר הזה'); }
     if (!L.length){ toast('הספרייה ריקה — הוסף קובץ אודיו או וידאו'); UI.moreView='motiv'; return go('more'); }
+    const R = L.filter(x=>!x.pinned); if (!R.length) return toast('כל הקבצים נעוצים — הוסף עוד קבצים לרוטציה');
     let last=null; try{ last=localStorage.getItem('zen.clipLast'); }catch(e){}
-    const i = L.findIndex(x=>x.id===last); this.play(L[(i+1)%L.length]);
+    const i = R.findIndex(x=>x.id===last); this.play(R[(i+1)%R.length]);
   },
   async play(c){
     if (this.url) URL.revokeObjectURL(this.url);
@@ -703,10 +709,10 @@ const player = {
     if ('mediaSession' in navigator){ navigator.mediaSession.metadata = new MediaMetadata({title:c.name, artist:'ZEN Manager · מוטיבציה'}); }
     this.bar();
   },
-  bar(){ $('#player').classList.toggle('hidden', !this.cur); if (this.cur){ $('#pname').textContent = this.cur.name; $('#pbtn').textContent = this.el.paused?'▶':'⏸'; } },
+  bar(){ $q('#player').classList.toggle('hidden', !this.cur); if (this.cur){ $q('#pname').textContent = this.cur.name; $q('#pbtn').textContent = this.el.paused?'▶':'⏸'; } },
   stop(){ this.el.pause(); this.cur=null; this.bar(); }
 };
-player.el.addEventListener('timeupdate', () => { const p=$('#pprog'); if (p && player.el.duration) p.style.width = (player.el.currentTime/player.el.duration*100)+'%'; });
+player.el.addEventListener('timeupdate', () => { const p=$q('#pprog'); if (p && player.el.duration) p.style.width = (player.el.currentTime/player.el.duration*100)+'%'; });
 player.el.addEventListener('ended', () => { player.bar(); });
 player.el.addEventListener('play', () => player.bar()); player.el.addEventListener('pause', () => player.bar());
 if ('mediaSession' in navigator){
@@ -715,12 +721,12 @@ if ('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('pause', () => player.el.pause());
 }
 async function renderClips(){
-  const box = $('#clips'); if (!box) return;
+  const box = $q('#clips'); if (!box) return;
   let L; try { L = await clipsDB.all(); } catch(e){ box.innerHTML = '<div class="muted">האחסון לא זמין כאן (בתצוגה המקדימה). באפליקציה המותקנת זה יעבוד.</div>'; return; }
   let last=null; try{ last=localStorage.getItem('zen.clipLast'); }catch(e){}
   const nextI = L.length ? (L.findIndex(x=>x.id===last)+1) % L.length : -1;
   box.innerHTML = L.length ? L.map((c,i)=>`<div class="list-item"><span class="grow"><b dir="auto">${i===nextI?'👉 ':''}${esc(c.name)}</b><br><span class="muted">${(c.size/1048576).toFixed(1)} MB · הושמע ${c.plays||0} פעמים</span></span>
-      <button class="cp" data-act="clipPlay" data-id="${c.id}">▶</button><button class="cp" data-act="clipUp" data-i="${i}">↑</button><button class="cp" data-act="clipEdit" data-id="${c.id}">✎</button></div>`).join('')
+      <button class="cp" data-act="clipPin" data-id="${c.id}" title="כפתור קבוע בעמוד היום">${c.pinned?'📌 נעוץ':'📌'}</button><button class="cp" data-act="clipPlay" data-id="${c.id}">▶</button><button class="cp" data-act="clipUp" data-i="${i}">↑</button><button class="cp" data-act="clipEdit" data-id="${c.id}">✎</button></div>`).join('')
     : '<div class="muted">עוד אין קבצים. אפשר להעלות אודיו (mp3, m4a) או וידאו (mp4). מהווידאו תתנגן רק ההקלטה.</div>';
 }
 
@@ -743,18 +749,19 @@ function quoteFor(d){ if (!S.quotes.length) return null; let h=0; for (const c o
 /* =====================================================================
    NAVIGATION
    ===================================================================== */
-const TITLES = {grid:'טבלאות', assist:'עוזר אישי', today:'היום', workouts:'אימונים', goals:'מטרות ופרויקטים', vault:'כספת', more:'עוד'};
+const TITLES = {vault:'אנשי קשר, בנקים ופתקים', grid:'טבלאות', assist:'עוזר אישי', today:'היום', workouts:'אימונים', goals:'מטרות ופרויקטים', more:'עוד'};
 function go(v){
+  if (UI.view==='grid' && v!=='grid') leaveGrid();
   UI.view = v; if (v!=='more') UI.moreView = null;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.nav===v));
   render();
 }
-$('#nav').addEventListener('click', e => { const b=e.target.closest('[data-nav]'); if (!b) return; if (b.dataset.nav==='more') UI.moreView=null; if (b.dataset.nav==='goals') UI.projId=null; go(b.dataset.nav); });
+$q('#nav').addEventListener('click', e => { const b=e.target.closest('[data-nav]'); if (!b) return; if (b.dataset.nav==='more') UI.moreView=null; if (b.dataset.nav==='goals') UI.projId=null; go(b.dataset.nav); });
 function render(){
-  const m = $('#main');
+  const m = $q('#main');
   m.classList.toggle('noscroll', UI.view==='today'); m.classList.toggle('gridview', UI.view==='grid');
-  $('#todayBtn').classList.toggle('hidden', UI.view!=='today');
-  $('#title').textContent = UI.view==='more' && UI.moreView ? MORE.find(x=>x.k===UI.moreView)?.t : TITLES[UI.view];
+  $q('#todayBtn').classList.toggle('hidden', UI.view!=='today');
+  $q('#title').textContent = UI.view==='more' && UI.moreView ? MORE.find(x=>x.k===UI.moreView)?.t : TITLES[UI.view];
   ({grid:renderGrid, assist:renderAssistant, today:renderToday, workouts:renderWorkouts, goals:renderGoals, vault:renderVault, more:renderMore})[UI.view]();
 }
 
@@ -763,13 +770,13 @@ function render(){
    ===================================================================== */
 let pagerDates = [], io = null, pagerBusy = false;
 function renderToday(){
-  $('#main').innerHTML = `<div class="weekstrip" id="wk"></div><div class="pager" id="pager"></div><button class="fab-mic" data-act="voice" title="הקלט משימות">🎙️</button>`;
+  $q('#main').innerHTML = `<div class="weekstrip" id="wk"></div><div class="pager" id="pager"></div><button class="fab-mic" data-act="voice" title="הקלט משימות">🎙️</button>`;
   buildPager(UI.curDate);
 }
 function buildPager(center){
   pagerBusy = true;
   pagerDates = []; for (let i=-21;i<=21;i++) pagerDates.push(addDays(center,i));
-  const pager = $('#pager');
+  const pager = $q('#pager');
   pager.innerHTML = pagerDates.map(d => `<section class="page" data-date="${d}"></section>`).join('');
   io?.disconnect();
   io = new IntersectionObserver(ents => {
@@ -790,13 +797,13 @@ function buildPager(center){
   renderWeekStrip();
 }
 function scrollToDate(d, smooth=true){
-  const el = $('#pager')?.querySelector(`[data-date="${d}"]`);
+  const el = $q('#pager')?.querySelector(`[data-date="${d}"]`);
   if (!el){ UI.curDate = d; return buildPager(d); }
   fillPage(d);
   el.scrollIntoView({block:'nearest', inline:'start', behavior: smooth?'smooth':'auto'});
 }
 function renderWeekStrip(){
-  const w = $('#wk'); if (!w) return;
+  const w = $q('#wk'); if (!w) return;
   const st = weekStart(UI.curDate), t = todayS();
   let h = '';
   for (let i=0;i<7;i++){
@@ -805,10 +812,10 @@ function renderWeekStrip(){
     h += `<button data-act="jumpDay" data-date="${d}" class="${d===t?'today':''} ${d===UI.curDate?'cur':''}">${DAYS[i]}<b>${pd(d).getDate()}</b><span class="dots">${open?'•':''}${wo?'💪':''}</span></button>`;
   }
   w.innerHTML = h;
-  $('#todayBtn').style.opacity = UI.curDate===t ? .35 : 1;
+  $q('#todayBtn').style.opacity = UI.curDate===t ? .35 : 1;
 }
 function fillPage(d){
-  const el = $('#pager')?.querySelector(`[data-date="${d}"]`);
+  const el = $q('#pager')?.querySelector(`[data-date="${d}"]`);
   if (el) el.innerHTML = dayHTML(d);
 }
 function refreshDay(d){ fillPage(d); renderWeekStrip(); }
@@ -838,8 +845,6 @@ function dayHTML(d){
 
   ${motivCard(d)}
   <button class="mambabtn" data-act="mambaMode" data-date="${d}">🐍 Mamba Mode${dd.focus?` · היום ${fmtMin(dd.focus)} פוקוס`:' · זמן פוקוס עמוק'}</button>
-  <div class="card wake">🌅 <span class="grow">${dd.wake ? `קמת ב-<b>${esc(dd.wake)}</b> ${dd.wake<=tgtW?'<span class="club">4AM CLUB</span>':''}` : (isToday?'בוקר טוב. מתי קמת?':'<span class="muted">לא נרשמה השכמה</span>')}</span>
-    ${isToday && !dd.wake ? `<button class="btn sm" data-act="logWake" data-date="${d}">☀️ קמתי עכשיו</button>` : `<button class="cp" data-act="editWake" data-date="${d}">✎</button>`}</div>
   ${S.reps.length ? `<div class="card"><h3>🏀 חזרות יומיות<span class="sp"></span><button class="cp" data-act="editReps">✎</button></h3>
     ${S.reps.map(r => { const n = dd.reps?.[r.id]||0; return `<div class="rep"><div class="grow"><b>${esc(r.name)}</b><div class="bar"><i style="width:${Math.min(100, r.goal? n/r.goal*100 : 0)}%"></i></div></div>
       <span class="repn" dir="ltr">${n}/${r.goal}</span><button class="cp" data-act="repAdd" data-id="${r.id}" data-date="${d}" data-d="-1">−</button><button class="repbtn" data-act="repAdd" data-id="${r.id}" data-date="${d}" data-d="1">+1</button></div>`; }).join('')}
@@ -889,7 +894,8 @@ function motivCard(d){
   if (d < t && !seen && day(d).clip) return `<div class="card motiv"><h3>🎧 מוטיבציה יומית <span class="sp"></span><span class="club">✓ אודיו</span></h3></div>`;
   if (d < t) return seen ? `<div class="card motiv"><h3>🎧 מוטיבציה יומית <span class="sp"></span><span class="club">✓ נצפה</span></h3><a href="${esc(seen.url)}" target="_blank" rel="noopener" dir="auto">${esc(seen.title)}</a></div>` : '';
   const m = motivCur(), seenToday = seen || day(d).clip;
-  const nextBtn = `<button class="btn sm soft" data-act="playNext" style="margin-top:10px;width:100%">🔊 האודיו הבא</button>`;
+  const pins = (S.settings.pinned||[]).map(p=>`<button class="btn sm" data-act="clipPlay" data-id="${p.id}" style="margin-top:10px;width:100%">▶ ${esc(p.name)}</button>`).join('');
+  const nextBtn = pins + `<button class="btn sm soft" data-act="playNext" style="margin-top:8px;width:100%">🔊 האודיו הבא</button>`;
   if (!m) return `<div class="card motiv"><h3>🎧 מוטיבציה יומית <span class="sp"></span>${seenToday?'<span class="club">✓ היום</span>':''}<button class="cp" data-act="moreOpen" data-k="motiv">✎</button></h3>${nextBtn}</div>`;
   return `<div class="card motiv"><h3>🎧 מוטיבציה יומית <span class="sp"></span>${seen?'<span class="club">✓ נצפה היום</span>':day(d).clip?'<span class="club">✓ אודיו היום</span>':`<span class="muted">${srcOf(m.url)}</span>`}<button class="cp" data-act="moreOpen" data-k="motiv">✎</button></h3>
     <div class="row"><b class="grow" dir="auto">${esc(m.title)}</b>
@@ -1081,7 +1087,7 @@ function msgCard(m){
 }
 function renderAssistant(){
   const open = S.outbox.filter(m=>!m.sent).sort((a,b)=>(a.remindAt||9e15)-(b.remindAt||9e15)), sent = S.outbox.filter(m=>m.sent).sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
-  $('#main').innerHTML = `
+  $q('#main').innerHTML = `
     <div class="abtns">
       <button class="abtn" data-act="aMsg"><span>✉️</span>הודעה לשליחה<small>הקלט · תזכורת לשלוח</small></button>
       <button class="abtn" data-act="aCall"><span>🔔</span>תזכורת לדבר עם…<small>שיחה · פגישה · לחזור למישהו</small></button>
@@ -1128,13 +1134,13 @@ function addInline(el, refocus=true){
   el.value = ''; save();
   const keepScroll = el.closest('.dmain')?.scrollTop ?? el.closest('.page')?.scrollTop;
   refreshDay(d);
-  const pg = $('#pager')?.querySelector(`[data-date="${d}"]`); if (!pg) return;
+  const pg = $q('#pager')?.querySelector(`[data-date="${d}"]`); if (!pg) return;
   const sc = (innerWidth>=1000 && pg.querySelector('.dmain')) || pg; if (keepScroll!=null) sc.scrollTop = keepScroll;
   if (refocus) setTimeout(()=>pg.querySelector(`.slotin[data-h="${h}"]`)?.focus({preventScroll:true}), 0);
 }
 document.addEventListener('focusout', e => { const el = e.target; if (!el.classList?.contains('slotin') || !el.value.trim() || !S) return;
   setTimeout(() => { const nx = document.activeElement, nh = nx?.classList?.contains('slotin') ? nx.dataset.h : null, nd = nx?.dataset?.date;
-    addInline(el, false); if (nh!==null) $('#pager')?.querySelector(`[data-date="${nd}"] .slotin[data-h="${nh}"]`)?.focus({preventScroll:true}); }, 0); });
+    addInline(el, false); if (nh!==null) $q('#pager')?.querySelector(`[data-date="${nd}"] .slotin[data-h="${nh}"]`)?.focus({preventScroll:true}); }, 0); });
 function taskSheet(d, id){
   const x = id ? dayW(d).tasks.find(t=>t.id===id) : null;
   const QN = {1:'חשוב ודחוף',2:'חשוב, לא דחוף',3:'דחוף, לא חשוב',4:'לא חשוב, לא דחוף'};
@@ -1172,13 +1178,13 @@ const mamba = {
   left(){ const f=S.focus; if (!f) return 0; return f.left!=null ? f.left : Math.max(0, f.dur*60000 - (Date.now()-f.start)); },
   open(date){
     if (!S.focus) S.focus = {date: date||todayS(), task: day(date||todayS()).oneThing||'', dur:S.settings.focusMin, start:null, left:null};
-    $('#mamba').classList.remove('hidden'); this.draw(); clearInterval(this.tick); this.tick = setInterval(()=>this.update(), 500);
+    $q('#mamba').classList.remove('hidden'); this.draw(); clearInterval(this.tick); this.tick = setInterval(()=>this.update(), 500);
   },
-  hide(){ clearInterval(this.tick); $('#mamba').classList.add('hidden'); $('#mamba').innerHTML=''; },
+  hide(){ clearInterval(this.tick); $q('#mamba').classList.add('hidden'); $q('#mamba').innerHTML=''; },
   running(){ return S.focus && S.focus.start && S.focus.left==null; },
   draw(){
     const f = S.focus, started = !!f.start;
-    $('#mamba').innerHTML = `
+    $q('#mamba').innerHTML = `
       <div class="mlabel">MAMBA MODE</div>
       <input id="mtask" placeholder="על מה אתה עובד עכשיו?" value="${esc(f.task)}" ${started?'disabled':''}>
       <div class="mt" id="mtime">--:--</div>
@@ -1194,7 +1200,7 @@ const mamba = {
   },
   update(){
     if (!S || !S.focus) return this.hide();
-    const ms = this.left(), el = $('#mtime'); if (el) el.textContent = `${pad(Math.floor(ms/60000))}:${pad(Math.floor(ms/1000)%60)}`;
+    const ms = this.left(), el = $q('#mtime'); if (el) el.textContent = `${pad(Math.floor(ms/60000))}:${pad(Math.floor(ms/1000)%60)}`;
     if (S.focus.start && ms<=0 && S.focus.left==null) this.finish(true);
   },
   finish(done){
@@ -1222,7 +1228,7 @@ function dBegin(){
   const r = src.getBoundingClientRect(), p = drag.last;
   const g = src.cloneNode(true); g.classList.add('ghost'); g.style.width = r.width+'px'; g.style.left = r.left+'px'; g.style.top = r.top+'px';
   drag.off = {x:p.x-r.left, y:p.y-r.top}; document.body.appendChild(g); drag.ghost = g; src.classList.add('dragging');
-  const pager = $('#pager'); if (pager) pager.style.overflowX = 'hidden';
+  const pager = $q('#pager'); if (pager) pager.style.overflowX = 'hidden';
   try { navigator.vibrate?.(18); } catch(e){}
   const loop = () => { if (!drag.active) return; if (drag.vy && drag.page) drag.page.scrollTop += drag.vy; drag.raf = requestAnimationFrame(loop); }; loop();
 }
@@ -1243,7 +1249,7 @@ function dEnd(){
   const src = drag.src, slot = drag.over;
   drag.active = false; drag.src = null; drag.vy = 0; cancelAnimationFrame(drag.raf); drag.justEnded = Date.now();
   drag.ghost?.remove(); drag.over?.classList.remove('over'); drag.over = null; src.classList.remove('dragging');
-  const pager = $('#pager'); if (pager) pager.style.overflowX = '';
+  const pager = $q('#pager'); if (pager) pager.style.overflowX = '';
   if (!slot || !S) return;
   const d = src.dataset.date, nd = slot.dataset.date, L = dayW(d).tasks, i = L.findIndex(x=>x.id===src.dataset.tid); if (i<0) return;
   const t = L[i], h = slot.dataset.slot;
@@ -1313,8 +1319,8 @@ function voiceSheet(d){
 }
 function voiceStart(lang){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-  voice.on = true; voice.lang = lang; $('#vmic')?.classList.add('rec');
-  const vi0 = $('#vint'); if (vi0) vi0.textContent = 'מקשיב… דבר עכשיו';
+  voice.on = true; voice.lang = lang; $q('#vmic')?.classList.add('rec');
+  const vi0 = $q('#vint'); if (vi0) vi0.textContent = 'מקשיב… דבר עכשיו';
   const session = () => {
     const rec = new SR(); rec.lang = voice.lang; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
     voice.rec = rec; let cur = '';
@@ -1322,12 +1328,12 @@ function voiceStart(lang){
       // take the newest result only, and REPLACE the line being spoken (never append partial copies)
       let txt = ''; for (let i = 0; i < ev.results.length; i++) txt = ev.results[i][0].transcript;
       cur = txt.trim();
-      const vi = $('#vint'); if (vi) vi.textContent = cur || 'מקשיב…';
+      const vi = $q('#vint'); if (vi) vi.textContent = cur || 'מקשיב…';
     };
-    rec.onerror = e => { const vi=$('#vint'); if (e.error==='not-allowed'){ if (vi) vi.textContent='אין הרשאה למיקרופון'; voiceStop(); } else if (e.error!=='no-speech' && e.error!=='aborted' && vi) vi.textContent='שגיאה: '+e.error; };
+    rec.onerror = e => { const vi=$q('#vint'); if (e.error==='not-allowed'){ if (vi) vi.textContent='אין הרשאה למיקרופון'; voiceStop(); } else if (e.error!=='no-speech' && e.error!=='aborted' && vi) vi.textContent='שגיאה: '+e.error; };
     rec.onend = () => {
       if (cur) pushLine(cur);
-      if (voice.on && $('#vmic')) setTimeout(() => { if (voice.on) { try { session(); } catch(e){ voiceStop(); } } }, 120);
+      if (voice.on && $q('#vmic')) setTimeout(() => { if (voice.on) { try { session(); } catch(e){ voiceStop(); } } }, 120);
     };
     try { rec.start(); } catch(e){ voiceStop(); }
   };
@@ -1339,7 +1345,7 @@ function dictate(btn, targetId, lang){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return toast('הקלטה לא נתמכת כאן — לחץ 🎤 במקלדת');
   if (dict){ const same = btn.classList.contains('rec'); try { dict.abort(); } catch(e){} dict = null; document.querySelectorAll('.dmic.rec').forEach(x=>x.classList.remove('rec')); if (same) return; }
-  const f = $('#'+targetId), base = f.value.trim(); const rec = new SR(); dict = rec;
+  const f = $q('#'+targetId), base = f.value.trim(); const rec = new SR(); dict = rec;
   rec.lang = lang || S.settings.voiceLang || 'he-IL'; rec.continuous = false; rec.interimResults = true;
   btn.classList.add('rec');
   rec.onresult = ev => { let t=''; for (let i=0;i<ev.results.length;i++) t = ev.results[i][0].transcript; f.value = (base ? base+' ' : '') + t.trim(); };
@@ -1348,14 +1354,14 @@ function dictate(btn, targetId, lang){
   try { rec.start(); } catch(e){ btn.classList.remove('rec'); }
 }
 function pushLine(t){
-  const ta = $('#vtext'); if (!ta) return;
+  const ta = $q('#vtext'); if (!ta) return;
   const lines = ta.value.split('\n').map(x=>x.trim()).filter(Boolean), last = lines[lines.length-1] || '';
   if (last && (t === last || last.startsWith(t))) return;                 // same or shorter repeat
   if (last && t.startsWith(last)) lines[lines.length-1] = t; else lines.push(t);   // grew -> replace
   ta.value = lines.join('\n');
-  const vi = $('#vint'); if (vi) vi.textContent = 'מקשיב… (הפסקה = משימה חדשה)';
+  const vi = $q('#vint'); if (vi) vi.textContent = 'מקשיב… (הפסקה = משימה חדשה)';
 }
-function voiceStop(){ voice.on = false; try { voice.rec?.abort?.() ?? voice.rec?.stop(); } catch(e){} $('#vmic')?.classList.remove('rec'); const vi=$('#vint'); if (vi) vi.textContent = 'ההקלטה נעצרה · לחץ להמשך'; }
+function voiceStop(){ voice.on = false; try { voice.rec?.abort?.() ?? voice.rec?.stop(); } catch(e){} $q('#vmic')?.classList.remove('rec'); const vi=$q('#vint'); if (vi) vi.textContent = 'ההקלטה נעצרה · לחץ להמשך'; }
 function reviewSheet(d, items, via, withDate){
   const dIn = x => withDate ? `<input class="inp" type="date" value="${esc(x.date||d)}" style="flex:0 0 140px">` : '';
   openSheet(`<h3>📝 ${items.length} משימות${withDate?'':' · '+relLabel(d)}</h3><p class="muted">${via||''} בדוק, תקן שעות${withDate?' וימים':''}, ומחק מה שלא צריך.</p>
@@ -1383,7 +1389,7 @@ function renderWorkouts(){
   const bonusN = wk.filter(isBonus).length;
   const left = tgt.map(c=>({c, n:Math.max(0,c.min-cnt(wk,c))})).filter(o=>o.n>0);
   const lastOf = (c,ty) => { const w = all.find(x => x.kind===c.id && x.types.includes(ty)); return w ? diffDays(t, w.date) : null; };
-  $('#main').innerHTML = `
+  $q('#main').innerHTML = `
     <div class="bigbtns">${S.wcats.map(c=>`<button class="bigbtn" style="background:${esc(c.color)}" data-act="logWorkout" data-kind="${c.id}"><span>${c.icon}</span>${esc(c.name)}</button>`).join('')}</div>
     <div class="card">
       <h3><button class="cp" data-act="wkNav" data-d="-1">›</button><span class="sp" style="text-align:center">${UI.wkOffset===0?'השבוע':UI.wkOffset===-1?'שבוע שעבר':''} ${fmtShort(st)}–${fmtShort(en)}</span><button class="cp" data-act="wkNav" data-d="1" ${UI.wkOffset>=0?'disabled style="opacity:.3"':''}>‹</button></h3>
@@ -1426,262 +1432,58 @@ function workoutSheet(kind, date, id, keepNote){
 }
 
 /* =====================================================================
-   SHEETS — a small Excel: 200 columns x 2000 rows, formulas, copy/paste
+   SHEETS — real spreadsheet engine (Luckysheet, MIT) loaded on first use,
+   then cached by the service worker so it works offline
    ===================================================================== */
-const GR = { NC:200, NR:2000, RH:28, HW:48, HH:26, DW:110 };
-const GRID = { cache:new Map(), sel:null, act:{r:0,c:0}, anchor:null, editing:null, clip:null, undo:[], drag:false, colX:null, raf:0 };
-const colName = c => { let s=''; c++; while (c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
-const colIdx = s => { let n=0; for (const ch of s.toUpperCase()) n = n*26 + (ch.charCodeAt(0)-64); return n-1; };
-const ckey = (r,c) => colName(c)+(r+1);
-function curSheet(){
-  S.sheets ||= [];
-  if (!S.sheets.length) S.sheets.push({id:uid(), name:'גיליון 1', cells:{}, colW:{}});
-  let sh = S.sheets.find(x=>x.id===UI.sheetId); if (!sh){ sh = S.sheets[0]; UI.sheetId = sh.id; } return sh;
+const LS_CDN = 'https://cdn.jsdelivr.net/npm/luckysheet@2.1.13/dist/';
+let LSLOAD = null, LSTIMER = 0, LSLAST = '';
+const colIdx2 = s => { let n=0; for (const ch of s) n = n*26 + (ch.charCodeAt(0)-64); return n-1; };
+function loadLucky(){
+  return LSLOAD ||= new Promise((res, rej) => {
+    for (const c of ['plugins/css/pluginsCss.css','plugins/plugins.css','css/luckysheet.css','assets/iconfont/iconfont.css']){
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LS_CDN + c; document.head.appendChild(l); }
+    const sc = src => new Promise((ok, no) => { const t = document.createElement('script'); t.src = LS_CDN + src; t.onload = ok; t.onerror = () => no(new Error('load')); document.head.appendChild(t); });
+    sc('plugins/js/plugin.js').then(() => sc('luckysheet.umd.js')).then(res).catch(e => { LSLOAD = null; rej(e); });
+  });
 }
-class FErr { constructor(c){ this.code=c; } toString(){ return this.code; } }
-function lit(raw){
-  const t = String(raw).trim();
-  if (/^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$|^[-+]?\.\d+%?$/.test(t)){ let n = parseFloat(t.replace(/,/g,'')); if (t.endsWith('%')) n /= 100; return n; }
-  if (/^true$/i.test(t)) return true; if (/^false$/i.test(t)) return false;
-  return t;
-}
-function cellVal(sh, k, stack){
-  if (GRID.cache.has(k)) return GRID.cache.get(k);
-  const raw = sh.cells[k]; let v;
-  if (raw==null || raw==='') v = null;
-  else if (raw[0]==='=' && raw.length>1){
-    if (stack.has(k)) v = new FErr('#CYCLE!');
-    else { stack.add(k); try { v = evalFormula(sh, raw.slice(1), stack); } catch(e){ v = e instanceof FErr ? e : new FErr('#ERR'); } stack.delete(k); }
-  } else v = lit(raw);
-  GRID.cache.set(k, v); return v;
-}
-const isNum = v => typeof v==='number' && isFinite(v);
-function toNum(v){ if (v instanceof FErr) throw v; if (v==null||v==='') return 0; if (typeof v==='boolean') return v?1:0; if (isNum(v)) return v; const n = lit(v); if (isNum(n)) return n; throw new FErr('#VALUE!'); }
-function flat(args){ const out=[]; for (const a of args){ if (Array.isArray(a)) out.push(...a); else out.push(a); } return out; }
-const nums = (args, strict) => { const o=[]; for (const a of args){ if (Array.isArray(a)) { for (const v of a){ if (v instanceof FErr) throw v; if (isNum(v)) o.push(v); } } else o.push(toNum(a)); } return o; };
-const FN = {
-  SUM:a=>nums(a).reduce((x,y)=>x+y,0),
-  AVERAGE:a=>{ const n=nums(a); if(!n.length) throw new FErr('#DIV/0!'); return n.reduce((x,y)=>x+y,0)/n.length; },
-  MIN:a=>{ const n=nums(a); return n.length?Math.min(...n):0; }, MAX:a=>{ const n=nums(a); return n.length?Math.max(...n):0; },
-  COUNT:a=>flat(a).filter(isNum).length, COUNTA:a=>flat(a).filter(v=>v!==null&&v!=='').length,
-  PRODUCT:a=>nums(a).reduce((x,y)=>x*y,1),
-  ROUND:a=>{ const p=10**toNum(a[1]??0); return Math.round(toNum(a[0])*p)/p; },
-  ROUNDUP:a=>{ const p=10**toNum(a[1]??0); return Math.ceil(toNum(a[0])*p)/p; },
-  ROUNDDOWN:a=>{ const p=10**toNum(a[1]??0); return Math.floor(toNum(a[0])*p)/p; },
-  ABS:a=>Math.abs(toNum(a[0])), SQRT:a=>Math.sqrt(toNum(a[0])), INT:a=>Math.floor(toNum(a[0])),
-  POWER:a=>toNum(a[0])**toNum(a[1]), MOD:a=>{ const d=toNum(a[1]); if(!d) throw new FErr('#DIV/0!'); return toNum(a[0])%d; },
-  IF:a=>{ const c=a[0]; if (c instanceof FErr) throw c; return (typeof c==='string'?c!=='':!!c) ? (a[1]??true) : (a[2]??false); },
-  CONCAT:a=>flat(a).map(v=>v==null?'':v instanceof FErr?(()=>{throw v})():String(v)).join(''),
-  SUMIF:a=>{ const R=a[0], cond=a[1], S2=a[2]||a[0]; if(!Array.isArray(R)) throw new FErr('#VALUE!'); const test=mkCrit(cond); let s=0; R.forEach((v,i)=>{ if(test(v) && isNum(S2[i])) s+=S2[i]; }); return s; },
-  COUNTIF:a=>{ const R=a[0]; if(!Array.isArray(R)) throw new FErr('#VALUE!'); const test=mkCrit(a[1]); return R.filter(test).length; },
-  TODAY:()=>todayS(), LEN:a=>String(a[0]??'').length
-};
-FN.AVG=FN.AVERAGE; FN.CONCATENATE=FN.CONCAT;
-function mkCrit(c){ const m = /^(<=|>=|<>|<|>|=)?(.*)$/.exec(String(c??'')); const op=m[1]||'=', rv=lit(m[2]);
-  return v => { if (isNum(rv) && !isNum(v)) return op==='<>'; const a=v, b=rv; switch(op){ case '=':return a==b; case '<>':return a!=b; case '<':return a<b; case '>':return a>b; case '<=':return a<=b; case '>=':return a>=b; } }; }
-function evalFormula(sh, src, stack){
-  const toks = [], re = /\s*(?:(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\.\d+)|("(?:[^"]|"")*")|(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)|([A-Za-z_][A-Za-z0-9_.]*)|(<=|>=|<>|[-+*/^&=<>(),%;]))/y;
-  let m; re.lastIndex = 0;
-  while (re.lastIndex < src.length){
-    const at = re.lastIndex; m = re.exec(src);
-    if (!m){ if (/^\s*$/.test(src.slice(at))) break; throw new FErr('#ERR'); }
-    if (m[1]) toks.push({t:'n', v:parseFloat(m[1])});
-    else if (m[2]) toks.push({t:'s', v:m[2].slice(1,-1).replace(/""/g,'"')});
-    else if (m[3]){ if (/^\s*\(/.test(src.slice(re.lastIndex))) toks.push({t:'f', v:m[3].toUpperCase()}); else toks.push({t:'r', v:m[3].toUpperCase().replace(/\$/g,'')}); }
-    else if (m[4]) toks.push({t:'f', v:m[4].toUpperCase()});
-    else toks.push({t:'o', v:m[5]===';'?',':m[5]});
+function lsData(){
+  if (!S.lsheets || !S.lsheets.length){
+    const old = (S.sheets||[]).filter(x => Object.keys(x.cells||{}).length);   // carry over anything typed in the old grid
+    S.lsheets = (old.length ? old : [{name:'גיליון 1', cells:{}}]).map((x,i) => ({ name:x.name, index:'s'+i, order:i, status:i?0:1, row:2000, column:200, config:{},
+      celldata: Object.entries(x.cells||{}).map(([k,v]) => { const m = /^([A-Z]+)(\d+)$/.exec(k); const raw = String(v);
+        return {r:+m[2]-1, c:colIdx2(m[1]), v: raw.startsWith('=') ? {f:raw} : (isFinite(+raw.replace(/,/g,'')) && raw.trim()!=='' ? {v:+raw.replace(/,/g,''), m:raw, ct:{fa:'General',t:'n'}} : {v:raw, m:raw, ct:{fa:'General',t:'g'}})}; }) }));
   }
-  let i = 0; const peek = () => toks[i], next = () => toks[i++];
-  const isOp = (...o) => toks[i] && toks[i].t==='o' && o.includes(toks[i].v);
-  const refVal = k => { const mm = /^([A-Z]{1,3})(\d+)$/.exec(k); const c = colIdx(mm[1]), r = +mm[2]-1; if (c<0||c>=GR.NC||r<0||r>=GR.NR) throw new FErr('#REF!'); return cellVal(sh, k, stack); };
-  const rangeVals = k => { const [a,b] = k.split(':'); const A=/^([A-Z]{1,3})(\d+)$/.exec(a), B=/^([A-Z]{1,3})(\d+)$/.exec(b);
-    const c0=Math.min(colIdx(A[1]),colIdx(B[1])), c1=Math.max(colIdx(A[1]),colIdx(B[1])), r0=Math.min(+A[2],+B[2])-1, r1=Math.max(+A[2],+B[2])-1;
-    if ((r1-r0+1)*(c1-c0+1) > 400000) throw new FErr('#REF!'); const out=[];
-    for (let r=r0;r<=r1;r++) for (let c=c0;c<=c1;c++){ const kk=ckey(r,c); out.push(sh.cells[kk]==null ? null : cellVal(sh, kk, stack)); } return out; };
-  const cmp = () => { let a = cat(); while (isOp('=','<>','<','>','<=','>=')){ const o=next().v, b=cat(); const x = isNum(a)||isNum(b) ? toNum(a) : String(a??''), y = isNum(a)||isNum(b) ? toNum(b) : String(b??'');
-      a = o==='='?x==y : o==='<>'?x!=y : o==='<'?x<y : o==='>'?x>y : o==='<='?x<=y : x>=y; } return a; };
-  const cat = () => { let a = add(); while (isOp('&')){ next(); const b = add(); if (a instanceof FErr) throw a; if (b instanceof FErr) throw b; a = String(a??'') + String(b??''); } return a; };
-  const add = () => { let a = mul(); while (isOp('+','-')){ const o=next().v, b=mul(); a = o==='+' ? toNum(a)+toNum(b) : toNum(a)-toNum(b); } return a; };
-  const mul = () => { let a = pw(); while (isOp('*','/')){ const o=next().v, b=pw(); if (o==='*') a = toNum(a)*toNum(b); else { const d=toNum(b); if (!d) throw new FErr('#DIV/0!'); a = toNum(a)/d; } } return a; };
-  const pw = () => { let a = un(); while (isOp('^')){ next(); a = toNum(a)**toNum(un()); } return a; };
-  const un = () => { if (isOp('-')){ next(); return -toNum(un()); } if (isOp('+')){ next(); return toNum(un()); } let v = prim(); while (isOp('%')){ next(); v = toNum(v)/100; } return v; };
-  const prim = () => {
-    const t = next(); if (!t) throw new FErr('#ERR');
-    if (t.t==='n' || t.t==='s') return t.v;
-    if (t.t==='r') return t.v.includes(':') ? rangeVals(t.v) : refVal(t.v);
-    if (t.t==='f'){
-      if (t.v==='TRUE') return true; if (t.v==='FALSE') return false;
-      const f = FN[t.v]; if (!isOp('(')) throw new FErr('#NAME?'); next();
-      const args = []; if (!isOp(')')){ do { args.push(cmp()); } while (isOp(',') && next()); }
-      if (!isOp(')')) throw new FErr('#ERR'); next();
-      if (!f) throw new FErr('#NAME?'); return f(args);
-    }
-    if (t.t==='o' && t.v==='('){ const v = cmp(); if (!isOp(')')) throw new FErr('#ERR'); next(); return v; }
-    throw new FErr('#ERR');
-  };
-  const v = cmp(); if (i < toks.length) throw new FErr('#ERR');
-  if (Array.isArray(v)) return v.length===1 ? v[0] : new FErr('#VALUE!');
-  if (isNum(v) && !isFinite(v)) return new FErr('#NUM!');
-  return v;
+  return S.lsheets.map((x,i) => ({...x, status: i===0?1:0, row:Math.max(2000, x.row||0), column:Math.max(200, x.column||0),
+    calcChain: (x.celldata||[]).filter(d => d.v && d.v.f).map(d => ({r:d.r, c:d.c, index:x.index}))}));
 }
-function fmtVal(v){
-  if (v==null) return '';
-  if (v instanceof FErr) return v.code;
-  if (typeof v==='boolean') return v?'TRUE':'FALSE';
-  if (isNum(v)) return Math.abs(v)>=1e15 ? v.toExponential(4) : v.toLocaleString('en-US',{maximumFractionDigits:8});
-  return String(v);
+function luckySave(){
+  if (!window.luckysheet || !document.getElementById('luckysheet') || !S) return;
+  try {
+    const out = luckysheet.getAllSheets().map((x,i) => ({ name:x.name, index:x.index, order:x.order ?? i, color:x.color||'', row:x.row, column:x.column,
+      config:x.config||{}, frozen:x.frozen, celldata: luckysheet.transToCellData(x.data||[]) }));
+    const js = JSON.stringify(out); if (js === LSLAST) return;
+    LSLAST = js; S.lsheets = out; save();
+  } catch(e){ console.error(e); }
 }
-const plainVal = v => v==null ? '' : v instanceof FErr ? v.code : isNum(v) ? String(Math.round(v*1e10)/1e10) : typeof v==='boolean' ? (v?'TRUE':'FALSE') : String(v);
-function colW(sh, c){ return sh.colW?.[c] || GR.DW; }
-function buildColX(sh){ const x = new Float64Array(GR.NC+1); for (let c=0;c<GR.NC;c++) x[c+1] = x[c] + colW(sh,c); GRID.colX = x; }
-function colAt(px){ const x = GRID.colX; let lo=0, hi=GR.NC-1; while (lo<hi){ const mid=(lo+hi+1)>>1; if (x[mid] <= px) lo=mid; else hi=mid-1; } return lo; }
-function normSel(){ const s = GRID.sel || {r0:GRID.act.r,c0:GRID.act.c,r1:GRID.act.r,c1:GRID.act.c}; return {r0:Math.min(s.r0,s.r1), r1:Math.max(s.r0,s.r1), c0:Math.min(s.c0,s.c1), c1:Math.max(s.c0,s.c1)}; }
-
-function renderGrid(){
-  const sh = curSheet(); GRID.cache = new Map(); buildColX(sh);
-  $('#main').innerHTML = `
-    <div class="gtop">
-      <div class="seg gtabs">${S.sheets.map(x=>`<button class="${x.id===sh.id?'on':''}" data-act="gTab" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<button data-act="gNew" title="גיליון חדש">+</button><button data-act="gSheetEdit" title="שם / מחיקה">✎</button></div>
-      <div class="gtools">
-        <button class="cp" data-act="gUndo" title="בטל (Ctrl+Z)">↶</button>
-        <button class="cp" data-act="gSum" title="סכום מתחת לבחירה">Σ</button>
-        <button class="cp" data-act="gCopy" title="העתק (Ctrl+C)">📋 העתק</button>
-        <button class="cp" data-act="gPaste" title="הדבק (Ctrl+V)">📥 הדבק</button>
-        <button class="cp" data-act="gClear" title="נקה (Delete)">🧹</button>
-        <button class="cp" data-act="gWider" title="הרחב עמודה">↔</button>
-        <span class="gstat" id="gstat"></span>
-      </div>
-      <div class="gfxrow" dir="ltr"><span id="gref">A1</span><span class="gfxf">fx</span><input id="gfx" autocomplete="off" spellcheck="false" placeholder="ערך או נוסחה, למשל =SUM(B2:B20)"></div>
-    </div>
-    <div class="gwrap" id="gwrap" tabindex="0" dir="ltr"><div class="gspace" id="gspace" style="width:${GR.HW+GRID.colX[GR.NC]}px;height:${GR.HH+GR.NR*GR.RH}px"><div id="glayer"></div><input id="gedit" class="hidden" autocomplete="off" spellcheck="false"></div></div>`;
-  const w = $('#gwrap');
-  w.addEventListener('scroll', () => { cancelAnimationFrame(GRID.raf); GRID.raf = requestAnimationFrame(drawGrid); }, {passive:true});
-  new ResizeObserver(() => drawGrid()).observe(w);
-  drawGrid(); syncFx(); setTimeout(()=>w.focus({preventScroll:true}), 30);
+async function renderGrid(){
+  document.documentElement.setAttribute('dir','ltr');
+  $q('#main').innerHTML = `<div id="lswrap"><div class="lsload">טוען טבלאות…</div><div id="luckysheet"></div></div>`;
+  try { await loadLucky(); }
+  catch(e){ $q('#lswrap').innerHTML = `<div class="empty" dir="rtl">צריך חיבור לאינטרנט בפעם הראשונה כדי לטעון את הטבלאות.<br>אחרי זה הן עובדות גם בלי אינטרנט.</div>`; return; }
+  if (UI.view !== 'grid' || !S) return;
+  LSLAST = '';
+  luckysheet.create({
+    container:'luckysheet', lang:'en', data: lsData(), title:'', showinfobar:false, forceCalculation:true,
+    showtoolbarConfig:{ print:false, screenshot:false, chart:false, postil:false, pivotTable:false, protection:false, image:false, link:true },
+    hook:{ updated: () => { clearTimeout(LSTIMER); LSTIMER = setTimeout(luckySave, 700); } }
+  });
+  document.querySelector('.lsload')?.remove();
+  clearInterval(window.__lsInt); window.__lsInt = setInterval(() => { if (UI.view==='grid') luckySave(); }, 6000);
 }
-function drawGrid(){
-  const w = $('#gwrap'), L = $('#glayer'); if (!w || !L) return;
-  const sh = curSheet(), st = w.scrollTop, sl = w.scrollLeft, W = w.clientWidth, H = w.clientHeight;
-  const r0 = Math.max(0, Math.floor(st/GR.RH)), r1 = Math.min(GR.NR-1, Math.ceil((st+H)/GR.RH));
-  const c0 = colAt(sl), c1 = Math.min(GR.NC-1, colAt(sl+W)+1);
-  const s = normSel(), a = GRID.act, X = GRID.colX; let h = '';
-  for (let r=r0; r<=r1; r++){ const top = GR.HH + r*GR.RH;
-    for (let c=c0; c<=c1; c++){
-      const k = ckey(r,c), raw = sh.cells[k]; const v = raw==null ? null : cellVal(sh, k, new Set());
-      const inS = r>=s.r0&&r<=s.r1&&c>=s.c0&&c<=s.c1, isA = r===a.r&&c===a.c;
-      const cls = `gc${isNum(v)?' n':''}${v instanceof FErr?' e':''}${inS?' in':''}${isA?' act':''}`;
-      h += `<div class="${cls}" data-r="${r}" data-c="${c}" style="left:${GR.HW+X[c]}px;top:${top}px;width:${colW(sh,c)}px" dir="auto">${esc(fmtVal(v))}</div>`;
-    }
-    h += `<div class="grh${r>=s.r0&&r<=s.r1?' hs':''}" data-row="${r}" style="left:${sl}px;top:${top}px">${r+1}</div>`;
-  }
-  for (let c=c0; c<=c1; c++) h += `<div class="gch${c>=s.c0&&c<=s.c1?' hs':''}" data-col="${c}" style="left:${GR.HW+X[c]}px;top:${st}px;width:${colW(sh,c)}px">${colName(c)}<i class="grs" data-rs="${c}"></i></div>`;
-  h += `<div class="gcorner" data-act="gAll" style="left:${sl}px;top:${st}px"></div>`;
-  L.innerHTML = h;
-  // selection stats (like Excel's status bar)
-  const st2 = $('#gstat'); if (st2){ const vals = []; let cnt = 0; if ((s.r1-s.r0+1)*(s.c1-s.c0+1) <= 200000) for (let r=s.r0;r<=s.r1;r++) for (let c=s.c0;c<=s.c1;c++){ const k=ckey(r,c); if (sh.cells[k]==null) continue; cnt++; const v=cellVal(sh,k,new Set()); if (isNum(v)) vals.push(v); }
-    st2.textContent = cnt>1 ? `סכום: ${fmtVal(vals.reduce((x,y)=>x+y,0))} · ממוצע: ${vals.length?fmtVal(vals.reduce((x,y)=>x+y,0)/vals.length):'—'} · ספירה: ${cnt}` : ''; }
-  const ed = $('#gedit'); if (GRID.editing && ed){ const e = GRID.editing; Object.assign(ed.style, {left:(GR.HW+X[e.c])+'px', top:(GR.HH+e.r*GR.RH)+'px', width:Math.max(colW(sh,e.c), 160)+'px'}); }
+function leaveGrid(){
+  if (window.luckysheet && document.getElementById('luckysheet')){ luckySave(); try { luckysheet.destroy(); } catch(e){} }
+  clearInterval(window.__lsInt); document.documentElement.setAttribute('dir','rtl');
 }
-function syncFx(){ const sh = curSheet(), a = GRID.act, f = $('#gfx'), r = $('#gref'); if (!f) return; r.textContent = ckey(a.r,a.c); if (document.activeElement !== f) f.value = sh.cells[ckey(a.r,a.c)] ?? ''; }
-function setCells(changes){ // [{k, v}] with undo
-  const sh = curSheet(), before = changes.map(x=>({k:x.k, v:sh.cells[x.k]}));
-  for (const {k,v} of changes){ if (v==null || v==='') delete sh.cells[k]; else sh.cells[k] = v; }
-  GRID.undo.push(before); if (GRID.undo.length > 60) GRID.undo.shift();
-  GRID.cache = new Map(); save(); drawGrid(); syncFx();
-}
-function gotoCell(r, c, extend){
-  r = Math.max(0, Math.min(GR.NR-1, r)); c = Math.max(0, Math.min(GR.NC-1, c));
-  if (extend){ GRID.anchor ||= {...GRID.act}; GRID.sel = {r0:GRID.anchor.r, c0:GRID.anchor.c, r1:r, c1:c}; }
-  else { GRID.sel = null; GRID.anchor = {r, c}; }
-  GRID.act = extend ? GRID.act : {r, c};
-  if (extend) GRID.cur = {r, c};
-  // scroll into view
-  const w = $('#gwrap'), sh = curSheet(), X = GRID.colX, tr = extend ? r : GRID.act.r, tc = extend ? c : GRID.act.c;
-  const top = tr*GR.RH, left = X[tc], cw = colW(sh, tc);
-  if (top < w.scrollTop) w.scrollTop = top; else if (top + GR.RH + GR.HH > w.scrollTop + w.clientHeight) w.scrollTop = top + GR.RH + GR.HH - w.clientHeight + 4;
-  if (left < w.scrollLeft) w.scrollLeft = left; else if (left + cw + GR.HW > w.scrollLeft + w.clientWidth) w.scrollLeft = left + cw + GR.HW - w.clientWidth + 4;
-  drawGrid(); syncFx();
-}
-function startEdit(initial){
-  const a = GRID.act, ed = $('#gedit'), sh = curSheet(); GRID.editing = {...a};
-  ed.classList.remove('hidden'); ed.value = initial!=null ? initial : (sh.cells[ckey(a.r,a.c)] ?? ''); drawGrid(); ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
-}
-function commitEdit(dr, dc){
-  const ed = $('#gedit'), e = GRID.editing; if (!e) return; GRID.editing = null; ed.classList.add('hidden');
-  const sh = curSheet(), k = ckey(e.r,e.c), v = ed.value; if ((sh.cells[k] ?? '') !== v) setCells([{k, v}]);
-  $('#gwrap').focus({preventScroll:true}); if (dr||dc) gotoCell(e.r+dr, e.c+dc); else drawGrid();
-}
-function cancelEdit(){ GRID.editing = null; $('#gedit').classList.add('hidden'); $('#gwrap').focus({preventScroll:true}); drawGrid(); }
-function selTSV(){
-  const sh = curSheet(), s = normSel(), rows = [], raws = [];
-  for (let r=s.r0;r<=s.r1;r++){ const R=[], RR=[]; for (let c=s.c0;c<=s.c1;c++){ const k=ckey(r,c); const v = sh.cells[k]==null ? null : cellVal(sh,k,new Set()); let t = plainVal(v); if (/[\t\n"]/.test(t)) t = '"'+t.replace(/"/g,'""')+'"'; R.push(t); RR.push(sh.cells[k] ?? ''); } rows.push(R.join('\t')); raws.push(RR); }
-  const tsv = rows.join('\n'); GRID.clip = {tsv, raws, r0:s.r0, c0:s.c0}; return tsv;
-}
-function parseTSV(t){
-  t = t.replace(/\r\n?/g,'\n'); if (t.endsWith('\n')) t = t.slice(0,-1);
-  const rows = []; let row = [], cur = '', q = false;
-  for (let i=0;i<t.length;i++){ const ch = t[i];
-    if (q){ if (ch==='"'){ if (t[i+1]==='"'){ cur+='"'; i++; } else q = false; } else cur += ch; }
-    else if (ch==='"' && cur==='') q = true; else if (ch==='\t'){ row.push(cur); cur=''; } else if (ch==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; } else cur += ch; }
-  row.push(cur); rows.push(row); return rows;
-}
-function shiftF(f, dr, dc){ return f.replace(/("(?:[^"]|"")*")|(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])/g, (m, str, d1, col, d2, row) => {
-  if (str) return str; const c = d1 ? colIdx(col) : colIdx(col)+dc, r = d2 ? +row : +row+dr; if (c<0||r<1) return '#REF!'; return d1+colName(c)+d2+r; }); }
-function pasteText(t){
-  const a = GRID.act, ch = [];
-  if (GRID.clip && t === GRID.clip.tsv){ const dr = a.r-GRID.clip.r0, dc = a.c-GRID.clip.c0;
-    GRID.clip.raws.forEach((R,i)=>R.forEach((v,j)=>{ if (a.r+i<GR.NR && a.c+j<GR.NC) ch.push({k:ckey(a.r+i,a.c+j), v: v && v[0]==='=' ? shiftF(v,dr,dc) : v}); }));
-  } else {
-    const rows = parseTSV(t); const s = normSel();
-    if (rows.length===1 && rows[0].length===1 && (s.r1>s.r0 || s.c1>s.c0)){ for (let r=s.r0;r<=s.r1;r++) for (let c=s.c0;c<=s.c1;c++) ch.push({k:ckey(r,c), v:rows[0][0]}); }
-    else rows.forEach((R,i)=>R.forEach((v,j)=>{ if (a.r+i<GR.NR && a.c+j<GR.NC) ch.push({k:ckey(a.r+i,a.c+j), v}); }));
-    if (rows.length>1 || rows[0].length>1) GRID.sel = {r0:a.r, c0:a.c, r1:Math.min(GR.NR-1,a.r+rows.length-1), c1:Math.min(GR.NC-1,a.c+Math.max(...rows.map(r=>r.length))-1)};
-  }
-  if (ch.length) setCells(ch); toast(`הודבקו ${ch.length} תאים`);
-}
-/* events */
-document.addEventListener('mousedown', e => {
-  const cell = e.target.closest?.('#glayer .gc'); const rs = e.target.closest?.('.grs');
-  if (rs){ e.preventDefault(); const c = +rs.dataset.rs, sh = curSheet(), x0 = e.clientX, w0 = colW(sh,c);
-    const mv = ev => { sh.colW ||= {}; sh.colW[c] = Math.max(40, w0 + (ev.clientX - x0)); buildColX(sh); $('#gspace').style.width = (GR.HW+GRID.colX[GR.NC])+'px'; drawGrid(); };
-    const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); save(); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); return; }
-  const hc = e.target.closest?.('#glayer .gch'), hr = e.target.closest?.('#glayer .grh');
-  if (hc){ const c=+hc.dataset.col; GRID.act={r:0,c}; GRID.anchor={r:0,c}; GRID.sel={r0:0,c0:c,r1:GR.NR-1,c1:c}; drawGrid(); syncFx(); return; }
-  if (hr){ const r=+hr.dataset.row; GRID.act={r,c:0}; GRID.anchor={r,c:0}; GRID.sel={r0:r,c0:0,r1:r,c1:GR.NC-1}; drawGrid(); syncFx(); return; }
-  if (!cell) return;
-  if (GRID.editing){ const ed=$('#gedit'); if (ed.value.startsWith('=') && /[(+\-*/,:=<>&^]$/.test(ed.value)){ e.preventDefault(); ed.value += ckey(+cell.dataset.r, +cell.dataset.c); ed.focus(); return; } commitEdit(0,0); }
-  const r = +cell.dataset.r, c = +cell.dataset.c;
-  if (e.shiftKey) gotoCell(r, c, true); else { gotoCell(r, c); GRID.drag = true; }
-});
-document.addEventListener('mousemove', e => { if (!GRID.drag) return; const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#glayer .gc'); if (!cell) return;
-  const r = +cell.dataset.r, c = +cell.dataset.c; const s = GRID.sel || {}; if (s.r1===r && s.c1===c) return; GRID.sel = {r0:GRID.anchor.r, c0:GRID.anchor.c, r1:r, c1:c}; drawGrid(); });
-document.addEventListener('mouseup', () => { GRID.drag = false; });
-document.addEventListener('dblclick', e => { if (e.target.closest?.('#glayer .gc')) startEdit(); });
-let gTapT = 0, gTapK = '';
-document.addEventListener('touchend', e => { const cell = e.target.closest?.('#glayer .gc'); if (!cell) return; const k = cell.dataset.r+':'+cell.dataset.c; if (Date.now()-gTapT < 350 && gTapK===k){ e.preventDefault(); startEdit(); } gTapT = Date.now(); gTapK = k; });
-document.addEventListener('keydown', e => {
-  if (UI.view!=='grid' || !S) return;
-  const ed = $('#gedit'), inEd = document.activeElement === ed, inFx = document.activeElement === $('#gfx'), inGrid = document.activeElement === $('#gwrap');
-  if (inEd){
-    if (e.key==='Enter'){ e.preventDefault(); commitEdit(e.shiftKey?-1:1, 0); } else if (e.key==='Tab'){ e.preventDefault(); commitEdit(0, e.shiftKey?-1:1); } else if (e.key==='Escape'){ e.preventDefault(); cancelEdit(); }
-    return; }
-  if (inFx){ if (e.key==='Enter'){ e.preventDefault(); const a=GRID.act; setCells([{k:ckey(a.r,a.c), v:$('#gfx').value}]); $('#gwrap').focus(); gotoCell(a.r+1,a.c); } else if (e.key==='Escape'){ syncFx(); $('#gwrap').focus(); } return; }
-  if (!inGrid) return;
-  const a = GRID.act, cur = e.shiftKey && GRID.cur ? GRID.cur : a, mod = e.ctrlKey || e.metaKey;
-  const mv = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]}[e.key];
-  if (mv){ e.preventDefault(); if (e.shiftKey){ const b = GRID.cur || {...a}; gotoCell(b.r+mv[0], b.c+mv[1], true); } else { GRID.cur = null; gotoCell(a.r+mv[0], a.c+mv[1]); } return; }
-  if (e.key==='Enter'){ e.preventDefault(); if (e.shiftKey) gotoCell(a.r-1,a.c); else startEdit(); return; }
-  if (e.key==='Tab'){ e.preventDefault(); gotoCell(a.r, a.c+(e.shiftKey?-1:1)); return; }
-  if (e.key==='F2'){ e.preventDefault(); startEdit(); return; }
-  if (e.key==='Delete' || e.key==='Backspace'){ e.preventDefault(); ACT.gClear(); return; }
-  if (mod && e.key.toLowerCase()==='z'){ e.preventDefault(); ACT.gUndo(); return; }
-  if (mod && e.key.toLowerCase()==='a'){ e.preventDefault(); ACT.gAll(); return; }
-  if (!mod && !e.altKey && e.key.length===1){ e.preventDefault(); GRID.cur = null; startEdit(e.key); }
-});
-document.addEventListener('copy', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); e.clipboardData.setData('text/plain', selTSV()); toast('הועתק ✓ — אפשר להדביק גם באקסל'); });
-document.addEventListener('cut', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); e.clipboardData.setData('text/plain', selTSV()); ACT.gClear(); });
-document.addEventListener('paste', e => { if (UI.view!=='grid' || document.activeElement !== $('#gwrap')) return; e.preventDefault(); pasteText(e.clipboardData.getData('text/plain')); });
-document.addEventListener('input', e => { if (e.target.id==='gfx' && GRID.editing==null){} });
 
 /* =====================================================================
    GOALS & PROJECTS
@@ -1719,13 +1521,13 @@ function renderGoals(){
     }
     h += `<button class="btn fab" data-act="newProject">+ פרויקט חדש</button>`;
   }
-  $('#main').innerHTML = h;
+  $q('#main').innerHTML = h;
 }
 function renderProject(){
   const p = S.projects.find(x=>x.id===UI.projId); if (!p){ UI.projId=null; return renderGoals(); }
-  $('#title').textContent = p.name;
+  $q('#title').textContent = p.name;
   const steps = [...p.steps].sort((a,b)=>(a.done-b.done)||((a.date||'9')>(b.date||'9')?1:-1));
-  $('#main').innerHTML = `
+  $q('#main').innerHTML = `
     <button class="link" data-act="closeProject">→ חזרה לפרויקטים</button>
     <div class="card">
       <div class="row"><b class="grow" style="font-size:19px">${esc(p.name)}</b><button class="cp" data-act="editProject" data-id="${p.id}">✎ ערוך</button></div>
@@ -1789,7 +1591,7 @@ function renderVault(){
     h += `</div>`;
   }
   h += `<button class="btn fab" data-act="editV">+ ${conf.one}</button>`;
-  $('#main').innerHTML = h;
+  $q('#main').innerHTML = h;
 }
 const BANK_L = {
   es:{holder:'Titular',bank:'Banco',iban:'IBAN',swift:'SWIFT/BIC',account:'Número de cuenta',routing:'Routing/ABA',currency:'Moneda',taxid:'NIF/RUC',address:'Dirección'},
@@ -1817,14 +1619,15 @@ function vSheet(k, id){
    ===================================================================== */
 const MORE = [
   {k:'week', i:'🗓️', t:'מבט שבועי'}, {k:'habits', i:'🔁', t:'הרגלים ורצפים'},
+  {k:'contacts', i:'👤', t:'אנשי קשר'}, {k:'notesv', i:'📝', t:'פתקים, קודים ולינקים'}, {k:'banksv', i:'🏦', t:'חשבונות בנק'},
   {k:'grid', i:'📊', t:'טבלאות (כמו אקסל)'}, {k:'motiv', i:'🎧', t:'ספריית מוטיבציה (סרטונים ופודקאסטים)'}, {k:'review', i:'🎬', t:'Film Study — סקירה שבועית'}, {k:'quotes', i:'✨', t:'השראה ומשפטים'}, {k:'journal', i:'📓', t:'יומן בוקר / ערב'},
   {k:'settings', i:'⚙️', t:'הגדרות, אבטחה וגיבוי'}, {k:'wsettings', i:'🏋️', t:'סוגי אימונים ויעדים'}
 ];
 function renderMore(){
   const k = UI.moreView;
-  if (!k){ $('#main').innerHTML = `<div class="card menu">${MORE.map(m=>`<div class="list-item" data-act="moreOpen" data-k="${m.k}"><span>${m.i}</span><span class="grow">${m.t}</span>‹</div>`).join('')}</div>`; return; }
+  if (!k){ $q('#main').innerHTML = `<div class="card menu">${MORE.map(m=>`<div class="list-item" data-act="moreOpen" data-k="${m.k}"><span>${m.i}</span><span class="grow">${m.t}</span>‹</div>`).join('')}</div>`; return; }
   const back = `<button class="link" data-act="moreOpen" data-k="">→ חזרה</button>`;
-  $('#main').innerHTML = back + ({motiv:moreMotiv, review:moreReview, week:moreWeek, habits:moreHabits, quotes:moreQuotes, journal:moreJournal, settings:moreSettings, wsettings:moreWSettings})[k]();
+  $q('#main').innerHTML = back + ({motiv:moreMotiv, review:moreReview, week:moreWeek, habits:moreHabits, quotes:moreQuotes, journal:moreJournal, settings:moreSettings, wsettings:moreWSettings})[k]();
   if (k==='motiv') renderClips();
   if (k==='week' && gcal.enabled()) { const st=weekStart(UI.curDate); gcal.load(st, addDays(st,7)).then(()=>{ if(UI.moreView==='week') renderMore(); }); }
 }
@@ -1847,7 +1650,7 @@ function moreMotiv(){
   const M = S.motiv, cur = motivCur();
   return `<p class="muted">כל יום מופיע לינק אחד בעמוד "היום". נשאר אותו לינק עד שתפתח אותו — ולמחרת מתחלף לבא בתור. אפשר להדביק כל לינק מ-YouTube, Spotify, TED או כל אתר.</p>
     <div class="card"><h3>🔊 אודיו שמור בטלפון<span class="sp"></span><button class="btn sm" data-act="clipAdd">+ העלה קבצים</button></h3>
-      <div class="muted" style="margin-bottom:6px">כפתור "🔊 האודיו הבא" מנגן כל פעם את הקובץ הבא בתור (👉). הקבצים נשמרים רק במכשיר ולא נכללים בקובץ הגיבוי.</div>
+      <div class="muted" style="margin-bottom:6px">📌 = כפתור קבוע בעמוד "היום" שמנגן תמיד את אותו קובץ. כפתור "🔊 האודיו הבא" מנגן כל פעם את הקובץ הבא בתור (👉) מבין השאר. הקבצים נשמרים רק במכשיר ולא נכללים בקובץ הגיבוי.</div>
       <div id="clips"><span class="muted">טוען…</span></div>
       <button class="btn soft wide" style="margin-top:10px" data-act="playNext">🔊 נגן את הבא</button></div>
     <h3 style="margin:16px 4px 4px;font-size:15px;color:var(--mute)">🔗 לינקים (לינק אחד ביום)</h3>
@@ -1882,7 +1685,6 @@ function moreReview(){
       <div><b>${o.one}/7</b><span>ימים עם ONE THING</span></div>
       <div><b>${o.habT?Math.round(o.hab/o.habT*100):0}%</b><span>הרגלים</span></div>
       <div><b>${fmtMin(o.foc)}</b><span>Mamba Mode</span></div>
-      <div><b>${o.early}/${o.wakeN}</b><span>בקרים לפני ${esc(S.settings.wakeTarget)}</span></div>
       ${o.wk.map(x=>`<div><b dir="ltr">${x.n}${tgtTxt(x.c)?' / '+tgtTxt(x.c):''}</b><span>${x.c.icon} ${esc(x.c.name)}</span></div>`).join('')}
       ${S.reps.map(rp=>`<div><b dir="ltr">${o.reps[rp.id]||0} / ${rp.goal*7}</b><span>🏀 ${esc(rp.name)}</span></div>`).join('')}
     </div></div>
@@ -1955,7 +1757,6 @@ function moreSettings(){
     <div class="seg" style="margin-top:8px">${[['auto','ברירת המחדל של הטלפון'],['regular','WhatsApp רגיל'],['business','WhatsApp Business']].map(([v,l])=>`<button class="${(s.waApp||'auto')===v?'on':''}" data-act="waApp" data-v="${v}">${l}</button>`).join('')}</div>
   </div>
   <div class="card"><h3>🐍 Mamba</h3>
-    <div class="list-item"><span class="grow">🌅 שעת יעד ל-4AM Club</span><input class="inp" type="time" style="width:auto" data-bind="wakeTarget" value="${esc(s.wakeTarget)}"></div>
     <div class="list-item"><span class="grow">⏱️ אורך ברירת מחדל ל-Mamba Mode</span><select class="inp" style="width:auto" data-bind="focusMin">${[25,45,50,60,90].map(n=>`<option value="${n}" ${s.focusMin==n?'selected':''}>${n} דק׳</option>`).join('')}</select></div>
     <div class="list-item"><span class="grow">🏀 חזרות יומיות</span><button class="cp" data-act="editReps">ערוך</button></div>
   </div>
@@ -2051,7 +1852,7 @@ async function exportBackup(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
   toast('קובץ הגיבוי ירד ✓'); render();
 }
-function pickBackupFile(){ return new Promise(res => { const fi=$('#fileIn'); fi.value=''; fi.onchange=()=>res(fi.files[0]); fi.click(); }); }
+function pickBackupFile(){ return new Promise(res => { const fi=$q('#fileIn'); fi.value=''; fi.onchange=()=>res(fi.files[0]); fi.click(); }); }
 async function importBackupFlow(fromLock){
   const f = await pickBackupFile(); if (!f) return;
   let env; try { env = JSON.parse(await f.text()); if (env.app!=='zen-manager') throw 0; } catch(e){ return alertSheet('הקובץ הזה לא נראה כמו גיבוי של ZEN.'); }
@@ -2080,7 +1881,7 @@ function alertSheet(msg){ openSheet(`<p>${msg}</p><div class="sheetbtns"><button
 const ACT = {
   closeSheet, lockNow,
   async setup(){
-    const a = $('#p1').value, b = $('#p2').value;
+    const a = $q('#p1').value, b = $q('#p2').value;
     if (a.length < 4) return lerr('הקוד צריך להיות לפחות 4 תווים');
     if (a !== b) return lerr('הקודים לא תואמים');
     lerr('יוצר כספת מוצפנת…');
@@ -2094,7 +1895,7 @@ const ACT = {
   },
   peek(el){ const i = el.parentElement.querySelector('input'); i.type = i.type==='password' ? 'text' : 'password'; i.focus(); },
   async unlock(){
-    const p = $('#p1').value; if (!p) return;
+    const p = $q('#p1').value; if (!p) return;
     lerr('פותח…');
     const tries = [...new Set([p, p.trim()])];
     for (const t of tries){ try { const kek = await passKey(t, unb64(VAULT.salt), VAULT.iter); const raw = await aesDec(kek, VAULT.wp); return await openWithDK(raw); } catch(e){} }
@@ -2104,8 +1905,8 @@ const ACT = {
       else if (/[a-z]/i.test(p) && failCount>=2) hints.push('אולי יצרת אותו כשהמקלדת הייתה ב<b>עברית</b>? או עם <b>אות גדולה</b> בהתחלה?');
       if (failCount>=2) hints.push('לחץ 👁 כדי לראות מה בדיוק מוקלד.');
       if (failCount>=3) hints.push('<button class="link" data-act="forgotCode">שכחתי את הקוד</button>');
-      $('#lhint').innerHTML = hints.join('<br>'); $('#p1').select();
-      if (wait){ $('#p1').disabled=true; setTimeout(()=>{ const i=$('#p1'); if(i){i.disabled=false;i.focus();} lerr(''); }, wait*1000); } }
+      $q('#lhint').innerHTML = hints.join('<br>'); $q('#p1').select();
+      if (wait){ $q('#p1').disabled=true; setTimeout(()=>{ const i=$q('#p1'); if(i){i.disabled=false;i.focus();} lerr(''); }, wait*1000); } }
   },
   async unlockBio(){ try { lerr(''); const raw = await bioUnlockRaw(); await openWithDK(raw); } catch(e){ if (e.name!=='NotAllowedError') lerr('טביעת האצבע לא הצליחה — הכנס קוד'); } },
   forgotCode(){ openSheet(`<h3>שכחתי את הקוד</h3><p>אי אפשר לשחזר את הקוד, כי אף אחד לא שומר אותו — זה מה שמגן על המידע שלך.</p>
@@ -2124,9 +1925,9 @@ const ACT = {
       <div class="sheetbtns"><button class="btn" data-act="doChangePass">שנה קוד</button></div>`);
   },
   async doChangePass(){
-    const e = m => $('#cperr').textContent = m;
-    try { const k0 = await passKey($('#cp0').value, unb64(VAULT.salt), VAULT.iter); await aesDec(k0, VAULT.wp); } catch(x){ return e('הקוד הנוכחי שגוי'); }
-    const a=$('#cp1').value, b=$('#cp2').value; if (a.length<4) return e('לפחות 4 תווים'); if (a!==b) return e('הקודים לא תואמים');
+    const e = m => $q('#cperr').textContent = m;
+    try { const k0 = await passKey($q('#cp0').value, unb64(VAULT.salt), VAULT.iter); await aesDec(k0, VAULT.wp); } catch(x){ return e('הקוד הנוכחי שגוי'); }
+    const a=$q('#cp1').value, b=$q('#cp2').value; if (a.length<4) return e('לפחות 4 תווים'); if (a!==b) return e('הקודים לא תואמים');
     const salt = rand(16), kek = await passKey(a, salt, PBKDF2_ITER);
     VAULT.salt = b64(salt); VAULT.iter = PBKDF2_ITER; VAULT.wp = await aesEnc(kek, DKraw); writeEnvelope(VAULT);
     closeSheet(); toast('הקוד שונה ✓');
@@ -2138,21 +1939,21 @@ const ACT = {
   goToday(){ UI.curDate = todayS(); if (UI.view!=='today') go('today'); else scrollToDate(UI.curDate); },
   jumpDay(el){ scrollToDate(el.dataset.date); },
   openDay(el){ UI.curDate = el.dataset.date; go('today'); },
-  qPick(el){ UI.qPick = +el.dataset.q; fillPage(el.dataset.date); setTimeout(()=>$('#add-'+el.dataset.date)?.focus(),0); },
+  qPick(el){ UI.qPick = +el.dataset.q; fillPage(el.dataset.date); setTimeout(()=>$q('#add-'+el.dataset.date)?.focus(),0); },
   addTask(el){
-    const d = el.dataset.date, inp = $('#add-'+d), text = inp.value.trim(); if (!text) return inp.focus();
+    const d = el.dataset.date, inp = $q('#add-'+d), text = inp.value.trim(); if (!text) return inp.focus();
     const m = text.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/); // "14:00 call Juan" → time + text
     dayW(d).tasks.push({id:uid(), text: m?m[2]:text, time: m?m[1].replace('.',':').padStart(5,'0'):'', note:'', delegate:'', q:UI.qPick, done:false});
-    save(); refreshDay(d); setTimeout(()=>$('#add-'+d)?.focus(),0);
+    save(); refreshDay(d); setTimeout(()=>$q('#add-'+d)?.focus(),0);
   },
   toggleTask(el){ const t = dayW(el.dataset.date).tasks.find(x=>x.id===el.dataset.id); t.done=!t.done; save(); refreshDay(el.dataset.date); },
   editTask(el){ taskSheet(el.dataset.date, el.dataset.id); },
-  pickChip(el){ const g = el.dataset.group; el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===el)); $('#sheet').dataset[g] = el.dataset.v; },
+  pickChip(el){ const g = el.dataset.group; el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===el)); $q('#sheet').dataset[g] = el.dataset.v; },
   toggleChip(el){ el.classList.toggle('on'); },
   saveTask(el){
     const d = el.dataset.date, L = dayW(d).tasks, i = L.findIndex(x=>x.id===el.dataset.id), t = L[i];
     const gv = val('t-goal').split(':');
-    Object.assign(t, {text:val('t-text')||t.text, time:val('t-time'), note:val('t-note'), delegate:val('t-del'), q:+($('#sheet').dataset.tq||t.q),
+    Object.assign(t, {text:val('t-text')||t.text, time:val('t-time'), note:val('t-note'), delegate:val('t-del'), q:+($q('#sheet').dataset.tq||t.q),
       goal: gv[1]||undefined, gitem: gv[0]==='i' ? gv[2] : undefined});
     const nd = val('t-date') || d;
     if (nd !== d){ L.splice(i,1); dayW(nd).tasks.push(t); fillPage(nd); }
@@ -2181,9 +1982,9 @@ const ACT = {
   editWorkout(el){ workoutSheet(null, null, el.dataset.id); },
   wAddTypeInline(el){ const c = wcat(el.dataset.kind), v = val('w-newtype'); if (!v) return;
     if (!c.types.some(t=>t.name===v)) { c.types.push({name:v}); save(); }
-    const b = document.createElement('button'); b.className='chip on'; b.dataset.act='toggleChip'; b.dataset.v=v; b.textContent=v; $('#wchips').appendChild(b); $('#w-newtype').value=''; },
+    const b = document.createElement('button'); b.className='chip on'; b.dataset.act='toggleChip'; b.dataset.v=v; b.textContent=v; $q('#wchips').appendChild(b); $q('#w-newtype').value=''; },
   saveWorkout(el){
-    const types = [...$('#sheet').querySelectorAll('#wchips .chip.on')].map(c=>c.dataset.v);
+    const types = [...$q('#sheet').querySelectorAll('#wchips .chip.on')].map(c=>c.dataset.v);
     if (!types.length) return toast('בחר לפחות סוג אחד');
     const date = val('w-date') || todayS(), note = val('w-note'), kind = el.dataset.kind;
     if (el.dataset.id) Object.assign(S.workouts.find(w=>w.id===el.dataset.id), {date, kind, types, note});
@@ -2192,7 +1993,7 @@ const ACT = {
   },
   delWorkout(el){ S.workouts = S.workouts.filter(w=>w.id!==el.dataset.id); save(); closeSheet(); render(); toast('האימון נמחק'); },
   wkNav(el){ UI.wkOffset = Math.min(0, UI.wkOffset + +el.dataset.d); render(); },
-  addWType(el){ const c=wcat(el.dataset.c), v=val('nwt-'+c.id); if (!v) return; c.types.push({name:v}); save(); render(); setTimeout(()=>$('#nwt-'+c.id)?.focus(),0); },
+  addWType(el){ const c=wcat(el.dataset.c), v=val('nwt-'+c.id); if (!v) return; c.types.push({name:v}); save(); render(); setTimeout(()=>$q('#nwt-'+c.id)?.focus(),0); },
   moveWType(el){ const L=wcat(el.dataset.c).types, i=+el.dataset.i, j=i+ +el.dataset.d; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; save(); render(); },
   moveWCat(el){ const L=S.wcats, i=+el.dataset.i, j=i+ +el.dataset.d; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; save(); render(); },
   editWType(el){ const c=wcat(el.dataset.c), i=+el.dataset.i, t=c.types[i];
@@ -2251,7 +2052,7 @@ const ACT = {
       s => { s.dataset.gcat = g.cat; s.querySelector('#g-p').oninput = e => s.querySelector('#g-pv').textContent = e.target.value+'%'; });
   },
   saveGoal(el){ const text=val('g-text'); if(!text) return toast('כתוב את המטרה');
-    const o = {text, cat:$('#sheet').dataset.gcat||'biz', horizon:val('g-hz'), progress:+$('#g-p').value};
+    const o = {text, cat:$q('#sheet').dataset.gcat||'biz', horizon:val('g-hz'), progress:+$q('#g-p').value};
     if (el.dataset.id) Object.assign(S.goals.find(x=>x.id===el.dataset.id), o); else S.goals.push({id:uid(), ...o});
     save(); closeSheet(); render(); },
   delGoal(el){ S.goals = S.goals.filter(x=>x.id!==el.dataset.id); save(); closeSheet(); render(); },
@@ -2269,9 +2070,9 @@ const ACT = {
     if (el.dataset.id) Object.assign(S.projects.find(x=>x.id===el.dataset.id), o); else { const p={id:uid(), steps:[], ...o}; S.projects.unshift(p); UI.projId=p.id; }
     save(); closeSheet(); render(); },
   delProject(el){ S.projects = S.projects.filter(x=>x.id!==el.dataset.id); UI.projId=null; save(); closeSheet(); render(); },
-  openProject(el){ UI.projId = el.dataset.id; render(); $('#main').scrollTop=0; },
+  openProject(el){ UI.projId = el.dataset.id; render(); $q('#main').scrollTop=0; },
   closeProject(){ UI.projId = null; render(); },
-  addStep(){ const p=S.projects.find(x=>x.id===UI.projId), t=val('step-new'); if(!t) return; p.steps.push({id:uid(), text:t, date:val('step-date'), done:false}); save(); render(); setTimeout(()=>$('#step-new')?.focus(),0); },
+  addStep(){ const p=S.projects.find(x=>x.id===UI.projId), t=val('step-new'); if(!t) return; p.steps.push({id:uid(), text:t, date:val('step-date'), done:false}); save(); render(); setTimeout(()=>$q('#step-new')?.focus(),0); },
   toggleStep(el){ const s=S.projects.find(x=>x.id===UI.projId).steps.find(x=>x.id===el.dataset.id); s.done=!s.done; save(); render(); },
   editStep(el){ const p=S.projects.find(x=>x.id===UI.projId), s=p.steps.find(x=>x.id===el.dataset.id);
     openSheet(`<h3>עריכת שלב</h3><label class="f">שלב</label><input class="inp" id="s-t" value="${esc(s.text)}"><label class="f">תאריך יעד</label><input class="inp" type="date" id="s-d" value="${esc(s.date)}">
@@ -2284,7 +2085,7 @@ const ACT = {
   vaultTab(el){ UI.vaultTab = el.dataset.v; UI.vq=''; render(); },
   editV(el){ vSheet(UI.vaultTab, el.dataset.id); },
   saveV(el){
-    const k=UI.vaultTab, o={}; for (const [f] of VT[k].fields) o[f] = ($('#v-'+f)?.value ?? '').trim();
+    const k=UI.vaultTab, o={}; for (const [f] of VT[k].fields) o[f] = ($q('#v-'+f)?.value ?? '').trim();
     if (!titleOf(k,o) || titleOf(k,o)==='(ללא שם)') { if (!Object.values(o).some(Boolean)) return toast('אין מה לשמור'); }
     if (el.dataset.id) Object.assign(S.vault[k].find(x=>x.id===el.dataset.id), o); else S.vault[k].push({id:uid(), ...o});
     save(); closeSheet(); render(); toast('נשמר ✓');
@@ -2297,9 +2098,10 @@ const ACT = {
   copyLang(el){ S.settings.copyLang = el.dataset.v; save(); render(); },
   copyBank(el){ copy(bankText(S.vault.banks.find(x=>x.id===el.dataset.id)), '— כל הפרטים'); },
   async shareBank(el){ try { await navigator.share({text:bankText(S.vault.banks.find(x=>x.id===el.dataset.id))}); } catch(e){} },
-  genPass(){ const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_'; const r=rand(20); $('#v-pass').value=[...r].map(b=>cs[b%cs.length]).join(''); },
+  genPass(){ const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_'; const r=rand(20); $q('#v-pass').value=[...r].map(b=>cs[b%cs.length]).join(''); },
 
-  moreOpen(el){ if (el.dataset.k==='grid') return go('grid'); UI.moreView = el.dataset.k || null; if (UI.view!=='more') go('more'); else render(); $('#main').scrollTop=0; },
+  moreOpen(el){ const vt = {contacts:'contacts', notesv:'notes', banksv:'banks'}[el.dataset.k]; if (vt){ UI.vaultTab = vt; UI.vq=''; return go('vault'); }
+    if (el.dataset.k==='grid') return go('grid'); UI.moreView = el.dataset.k || null; if (UI.view!=='more') go('more'); else render(); $q('#main').scrollTop=0; },
   weekNav(el){ UI.curDate = addDays(UI.curDate, +el.dataset.d); render(); },
   jNav(el){ UI.curDate = addDays(UI.curDate, +el.dataset.d); render(); },
   jTab(el){ UI.jTab = el.dataset.v; render(); },
@@ -2343,15 +2145,15 @@ const ACT = {
       const u = s.querySelector('#bgu'); if (u){ u.onclick = () => mv(-1); s.querySelector('#bgd').onclick = () => mv(1); }
     }); },
   /* clipboard helpers */
-  async pasteTo(el){ try { const t = await navigator.clipboard.readText(); const f = $('#'+el.dataset.t); if (!t) return toast('הלוח ריק'); f.value = f.value.trim() ? f.value.trim()+'\n'+t : t; f.focus(); } catch(e){ toast('אין הרשאה ללוח — לחץ לחיצה ארוכה בתיבה ובחר "הדבק"'); } },
+  async pasteTo(el){ try { const t = await navigator.clipboard.readText(); const f = $q('#'+el.dataset.t); if (!t) return toast('הלוח ריק'); f.value = f.value.trim() ? f.value.trim()+'\n'+t : t; f.focus(); } catch(e){ toast('אין הרשאה ללוח — לחץ לחיצה ארוכה בתיבה ובחר "הדבק"'); } },
   copyFrom(el){ copy(val(el.dataset.t)); },
   /* assistant */
-  recLang(el){ S.settings.voiceLang = el.dataset.v; save(); voiceStop(); const keep = val('vtext'); recSheet(REC); $('#vtext').value = keep; },
+  recLang(el){ S.settings.voiceLang = el.dataset.v; save(); voiceStop(); const keep = val('vtext'); recSheet(REC); $q('#vtext').value = keep; },
   waApp(el){ S.settings.waApp = el.dataset.v; save(); render(); toast('נשמר ✓'); },
   dictF(el){ dictate(el, el.dataset.t, el.dataset.l); },
-  msgLang(el){ S.settings.msgLang = el.dataset.v; save(); el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); const mic=$('#m-mic'); if (mic) mic.dataset.l = el.dataset.v; },
-  whenPick(el){ const [d,t] = WHEN[+el.dataset.i](); $('#m-date').value = d; $('#m-time').value = t; $('#m-tz').value = ''; el.parentElement.querySelectorAll('button').forEach(b=>b.style.borderColor = b===el ? 'var(--acc)' : ''); },
-  whenClear(){ $('#m-date').value=''; $('#m-time').value=''; },
+  msgLang(el){ S.settings.msgLang = el.dataset.v; save(); el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); const mic=$q('#m-mic'); if (mic) mic.dataset.l = el.dataset.v; },
+  whenPick(el){ const [d,t] = WHEN[+el.dataset.i](); $q('#m-date').value = d; $q('#m-time').value = t; $q('#m-tz').value = ''; el.parentElement.querySelectorAll('button').forEach(b=>b.style.borderColor = b===el ? 'var(--acc)' : ''); },
+  whenClear(){ $q('#m-date').value=''; $q('#m-time').value=''; },
   async askNotif(){ try { const r = await Notification.requestPermission(); toast(r==='granted'?'התראות אושרו ✓':'ההתראות לא אושרו'); } catch(e){ toast('הדפדפן לא תומך בהתראות'); } render(); },
   aCall(){ callSheet({kind:'call', to:'', text:''}); },
   aMsgForm(){ msgSheet({to:'', text:'', lang:LANG2[S.settings.msgLang||'es-ES']}); },
@@ -2372,16 +2174,16 @@ Dictation: <<<${t}>>>`);
         msgSheet(m, via);
       }}); },
   async mTranslate(){ const lang = LANG2[S.settings.msgLang||'es-ES'] || 'es', t = val('m-text'); if (!t) return; toast('🤖 מתרגם…');
-    try { const j = await claudeJSON(`Rewrite this message in ${({es:'Spanish',en:'English',he:'Hebrew',pt:'Portuguese'})[lang]||lang}, natural friendly WhatsApp style, same meaning. Return ONLY JSON {"message":"..."}.\nMessage: <<<${t}>>>`); $('#m-text').value = j.message||t; toast('תורגם ✓'); } catch(e){ toast('שגיאה: '+e.message); } },
+    try { const j = await claudeJSON(`Rewrite this message in ${({es:'Spanish',en:'English',he:'Hebrew',pt:'Portuguese'})[lang]||lang}, natural friendly WhatsApp style, same meaning. Return ONLY JSON {"message":"..."}.\nMessage: <<<${t}>>>`); $q('#m-text').value = j.message||t; toast('תורגם ✓'); } catch(e){ toast('שגיאה: '+e.message); } },
   mGTranslate(){ const tl = LANG2[S.settings.msgLang||'es-ES'] || 'es'; window.open(`https://translate.google.com/?sl=auto&tl=${tl}&text=${encodeURIComponent(val('m-text'))}&op=translate`, '_blank', 'noopener'); },
   msgSave(el){
     const id = el.dataset.id, text = val('m-text'); if (!text && el.dataset.kind!=='call') return toast('ההודעה ריקה'); if (el.dataset.kind==='call' && !val('m-to')) return toast('עם מי?');
     const date = val('m-date'), time = val('m-time'), tz = val('m-tz');
     const remindAt = date && time ? zonedToUtc(date, time, tz||LTZ) : null;
     const kind = el.dataset.kind || 'msg';
-    const o = {kind, to:val('m-to'), text, lang: kind==='msg' ? (LANG2[S.settings.msgLang||'es-ES'] || '') : '', tz, remindAt, notified:false, cal: $('#m-cal')?.checked};
+    const o = {kind, to:val('m-to'), text, lang: kind==='msg' ? (LANG2[S.settings.msgLang||'es-ES'] || '') : '', tz, remindAt, notified:false, cal: $q('#m-cal')?.checked};
     let m; if (id){ m = S.outbox.find(x=>x.id===id); Object.assign(m, o); } else { m = {id:uid(), created:Date.now(), sent:false, ...o}; S.outbox.push(m); }
-    if (remindAt && $('#m-cal')?.checked) openCal(kind==='call' ? `📞 לדבר עם ${m.to}${text?': '+text.slice(0,40):''}` : `✉️ לשלוח${m.to?' ל'+m.to:''}: ${text.slice(0,40)}`, remindAt, remindAt+15*60000, text);
+    if (remindAt && $q('#m-cal')?.checked) openCal(kind==='call' ? `📞 לדבר עם ${m.to}${text?': '+text.slice(0,40):''}` : `✉️ לשלוח${m.to?' ל'+m.to:''}: ${text.slice(0,40)}`, remindAt, remindAt+15*60000, text);
     try { if (remindAt && window.Notification && Notification.permission==='default') Notification.requestPermission(); } catch(e){}
     save(); closeSheet(); if (UI.view!=='assist') go('assist'); else render(); updateBadge(); toast('נשמר ✓');
   },
@@ -2414,27 +2216,6 @@ Dictation: <<<${t}>>>`);
   },
   slotFocus(el){ el.closest('.slot').querySelector('.slotin')?.focus(); },
   slotInline(el){ addInline(el); },
-  gTab(el){ UI.sheetId = el.dataset.id; GRID.sel=null; GRID.act={r:0,c:0}; GRID.undo=[]; render(); },
-  gNew(){ const n = S.sheets.length+1; const sh = {id:uid(), name:'גיליון '+n, cells:{}, colW:{}}; S.sheets.push(sh); UI.sheetId = sh.id; save(); render(); },
-  gSheetEdit(){ const sh = curSheet();
-    openSheet(`<h3>✎ גיליון</h3><label class="f">שם</label><input class="inp" id="gsn" value="${esc(sh.name)}">
-      <div class="sheetbtns"><button class="btn" id="gss">שמור</button><button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" id="gsd">מחק גיליון</button></div>`, s => {
-      s.querySelector('#gss').onclick = () => { sh.name = val('gsn') || sh.name; save(); closeSheet(); render(); };
-      const d = s.querySelector('#gsd'); d.onclick = () => { if (!confirmed(d)) return; S.sheets = S.sheets.filter(x=>x!==sh); UI.sheetId = null; save(); closeSheet(); render(); };
-    }); },
-  gUndo(){ const last = GRID.undo.pop(); if (!last) return toast('אין מה לבטל'); const sh = curSheet(); for (const {k,v} of last){ if (v==null) delete sh.cells[k]; else sh.cells[k] = v; } GRID.cache = new Map(); save(); drawGrid(); syncFx(); },
-  gClear(){ const s = normSel(), sh = curSheet(), ch = [];
-    for (const k of Object.keys(sh.cells)){ const m = /^([A-Z]+)(\d+)$/.exec(k), c = colIdx(m[1]), r = +m[2]-1; if (r>=s.r0&&r<=s.r1&&c>=s.c0&&c<=s.c1) ch.push({k, v:''}); }
-    if (ch.length) setCells(ch); },
-  gCopy(){ const t = selTSV(); copy(t, '— אפשר להדביק גם באקסל'); $('#gwrap')?.focus(); },
-  async gPaste(){ try { const t = await navigator.clipboard.readText(); if (!t) return toast('הלוח ריק'); pasteText(t); } catch(e){ toast('אין הרשאה ללוח — לחץ על הטבלה ואז Ctrl+V'); } $('#gwrap')?.focus(); },
-  gSum(){ const s = normSel(), sh = curSheet(); const r = Math.min(GR.NR-1, s.r1+1);
-    if (s.c0===s.c1 && s.r0===s.r1){ // single cell: sum the numbers above it
-      let r0 = s.r0-1; while (r0>=0 && sh.cells[ckey(r0,s.c0)]!=null) r0--; if (r0+1 > s.r0-1) return toast('בחר את העמודה לסכימה');
-      setCells([{k:ckey(s.r0,s.c0), v:`=SUM(${ckey(r0+1,s.c0)}:${ckey(s.r0-1,s.c0)})`}]); return; }
-    const ch = []; for (let c=s.c0;c<=s.c1;c++) ch.push({k:ckey(r,c), v:`=SUM(${ckey(s.r0,c)}:${ckey(s.r1,c)})`}); setCells(ch); gotoCell(r, s.c0); },
-  gWider(){ const sh = curSheet(), s = normSel(); sh.colW ||= {}; for (let c=s.c0;c<=Math.min(s.c1, s.c0+50);c++) sh.colW[c] = Math.min(600, colW(sh,c)+60); buildColX(sh); $('#gspace').style.width=(GR.HW+GRID.colX[GR.NC])+'px'; save(); drawGrid(); },
-  gAll(){ GRID.sel = {r0:0,c0:0,r1:GR.NR-1,c1:GR.NC-1}; drawGrid(); },
   openGrid(){ go('grid'); },
   dayMode(el){ S.settings.dayMode = el.dataset.v; save(); refreshDay(el.dataset.date); },
   slotAdd(el){ const d=el.dataset.date, h=el.dataset.h;
@@ -2446,7 +2227,7 @@ Dictation: <<<${t}>>>`);
       setTimeout(()=>s.querySelector('#sa-t').focus(), 60);
     }); },
   voice(el){ voiceStop(); voiceSheet(el.dataset.date || UI.curDate); },
-  vLang(el){ S.settings.voiceLang = el.dataset.v; save(); voiceStop(); const keep = val('vtext'); voiceSheet(el.dataset.date); $('#vtext').value = keep; },
+  vLang(el){ S.settings.voiceLang = el.dataset.v; save(); voiceStop(); const keep = val('vtext'); voiceSheet(el.dataset.date); $q('#vtext').value = keep; },
   async vParse(el){
     voiceStop(); const text = val('vtext'), d = el.dataset.date;
     if (!text) return toast('לא נקלט טקסט עדיין');
@@ -2456,10 +2237,10 @@ Dictation: <<<${t}>>>`);
     if (!items.length) return toast('לא זוהו משימות');
     reviewSheet(d, items, via, items.some(x=>x.date && x.date!==d));
   },
-  vAddRow(){ $('#vrows').insertAdjacentHTML('beforeend', `<div class="vrow"><input class="inp grow"><input class="inp" type="time"><button class="cp" data-act="rmRowV">✕</button></div>`); },
+  vAddRow(){ $q('#vrows').insertAdjacentHTML('beforeend', `<div class="vrow"><input class="inp grow"><input class="inp" type="time"><button class="cp" data-act="rmRowV">✕</button></div>`); },
   rmRowV(el){ el.closest('.vrow').remove(); },
   vCommit(el){
-    const d = el.dataset.date, q = +($('#sheet').dataset.vq || UI.qPick); let n = 0;
+    const d = el.dataset.date, q = +($q('#sheet').dataset.vq || UI.qPick); let n = 0;
     const days = new Set();
     for (const rw of document.querySelectorAll('#vrows .vrow')){ const [t, h, dt] = rw.querySelectorAll('input'); if (!t.value.trim()) continue;
       const dd = dt?.value || d; days.add(dd);
@@ -2479,11 +2260,14 @@ Dictation: <<<${t}>>>`);
     fi.onchange = async () => { let n=0; for (const f of fi.files){ try { await clipsDB.put({id:uid(), name:f.name.replace(/\.[^.]+$/,'').replace(/^[0-9a-f]{8}-/,'').replace(/_/g,' '), blob:f, type:f.type, size:f.size, order:Date.now()+n, plays:0}); n++; } catch(e){ toast('שמירה נכשלה: '+e.message); } }
       if (n) toast(`נוספו ${n} קבצים ✓`); renderClips(); };
     fi.click(); },
+  async clipPin(el){ const c = (await clipsDB.all()).find(x=>x.id===el.dataset.id); if (!c) return; c.pinned = !c.pinned; await clipsDB.put(c);
+    S.settings.pinned = (S.settings.pinned||[]).filter(p=>p.id!==c.id); if (c.pinned) S.settings.pinned.push({id:c.id, name:c.name});
+    save(); renderClips(); toast(c.pinned ? '📌 יופיע ככפתור קבוע בעמוד היום' : 'הוסר מהכפתורים הקבועים'); },
   async clipEdit(el){ const c=(await clipsDB.all()).find(x=>x.id===el.dataset.id); if (!c) return;
     openSheet(`<h3>עריכת קובץ</h3><label class="f">שם</label><input class="inp" id="cl-n" value="${esc(c.name)}">
       <div class="sheetbtns"><button class="btn" id="cl-s">שמור</button><button class="btn ghost" style="color:var(--q1);border-color:var(--q1)" id="cl-d">מחק</button></div>`, s => {
-      s.querySelector('#cl-s').onclick = async () => { c.name = val('cl-n')||c.name; await clipsDB.put(c); closeSheet(); renderClips(); };
-      s.querySelector('#cl-d').onclick = async () => { await clipsDB.del(c.id); closeSheet(); renderClips(); toast('נמחק'); };
+      s.querySelector('#cl-s').onclick = async () => { c.name = val('cl-n')||c.name; await clipsDB.put(c); const p = (S.settings.pinned||[]).find(x=>x.id===c.id); if (p){ p.name = c.name; save(); } closeSheet(); renderClips(); };
+      s.querySelector('#cl-d').onclick = async () => { await clipsDB.del(c.id); S.settings.pinned = (S.settings.pinned||[]).filter(x=>x.id!==c.id); save(); closeSheet(); renderClips(); toast('נמחק'); };
     }); },
   openMotiv(el){ const d=el.dataset.date, m=S.motiv.list.find(x=>x.id===el.dataset.id); if (!m) return;
     const D=dayW(d); if (!D.motiv){ m.plays=(m.plays||0)+1; }
@@ -2503,7 +2287,7 @@ Dictation: <<<${t}>>>`);
     }); },
   mambaMode(el){ mamba.open(el.dataset.date); },
   mDur(el){ S.focus.dur = +el.dataset.m; mamba.draw(); },
-  mStart(){ S.focus.task = $('#mtask').value.trim(); S.focus.start = Date.now(); S.focus.left = null; save(); mamba.draw(); },
+  mStart(){ S.focus.task = $q('#mtask').value.trim(); S.focus.start = Date.now(); S.focus.left = null; save(); mamba.draw(); },
   mPause(){ S.focus.left = mamba.left(); save(); mamba.draw(); },
   mResume(){ const f=S.focus; f.start = Date.now() - (f.dur*60000 - f.left); f.left = null; save(); mamba.draw(); },
   mFinish(){ mamba.finish(false); },
@@ -2568,7 +2352,7 @@ document.addEventListener('input', e => {
   if (b==='oneThing'){ dayW(el.dataset.date).oneThing = el.value; save(); }
   else if (b==='journal'){ const D=dayW(el.dataset.date); D.journal ||= {am:{},pm:{}}; (D.journal[el.dataset.t] ||= {})[el.dataset.i] = el.value; save(); }
   else if (b==='review'){ (S.reviews[el.dataset.w] ||= {})[el.dataset.k] = el.value; save(); }
-  else if (b==='vq'){ UI.vq = el.value; const pos = el.selectionStart; renderVault(); const n=$('#vq'); n.focus(); n.setSelectionRange(pos,pos); }
+  else if (b==='vq'){ UI.vq = el.value; const pos = el.selectionStart; renderVault(); const n=$q('#vq'); n.focus(); n.setSelectionRange(pos,pos); }
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-bind="autoLock"],[data-bind="wakeTarget"],[data-bind="focusMin"]'); if (!el || !S) return;
